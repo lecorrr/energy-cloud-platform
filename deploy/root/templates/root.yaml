@@ -1,0 +1,2 @@
+{{- /* The one application that somebody has to install. It then installs the others, and itself. */ -}}
+{{ include "root.application" (dict "name" "root" "application" (dict "wave" 0 "namespace" "argocd" "path" "deploy/root") "Values" .Values) }}

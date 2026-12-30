@@ -1,0 +1,2 @@
+cluster: local
+repository: http://git.outside:8080/energy-cloud-platform.git

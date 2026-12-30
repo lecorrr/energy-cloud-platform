@@ -1,0 +1,32 @@
+# What may be installed from where, and how far it can reach.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  description: What every cluster needs, installed with full rights
+  sourceRepos: [{{ .Values.repository | quote }}]
+  destinations: [{ server: https://kubernetes.default.svc, namespace: "*" }]
+  clusterResourceWhitelist: [{ group: "*", kind: "*" }]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: energy
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  description: Our services. They stay in their namespace and cannot give themselves rights or read a secret into Git
+  sourceRepos: [{{ .Values.repository | quote }}]
+  destinations: [{ server: https://kubernetes.default.svc, namespace: energy }]
+  clusterResourceWhitelist: []
+  namespaceResourceBlacklist:
+    - { group: "", kind: Secret }
+    - { group: "", kind: ResourceQuota }
+    - { group: "", kind: LimitRange }
+    - { group: rbac.authorization.k8s.io, kind: Role }
+    - { group: rbac.authorization.k8s.io, kind: RoleBinding }

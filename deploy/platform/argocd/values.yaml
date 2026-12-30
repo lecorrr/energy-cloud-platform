@@ -1,0 +1,43 @@
+argo-cd:
+  global:
+    nodeSelector: { pool: system }
+    tolerations: [{ key: CriticalAddonsOnly, operator: Exists }]
+    networkPolicy: { create: true }
+  configs:
+    params:
+      # The gateway is in front of it.
+      server.insecure: true
+      # The cluster itself says what would change. A comparison here knows nothing about the defaults that it adds.
+      controller.diff.server.side: "true"
+      # Something that never becomes healthy must not keep the next commit out.
+      controller.sync.timeout.seconds: "600"
+    cm:
+      # Nobody changes a cluster by hand, so there is nobody who has to log in. Whoever reaches the page can read.
+      admin.enabled: false
+      users.anonymous.enabled: true
+      timeout.reconciliation: 60s
+      timeout.reconciliation.jitter: 10s
+      # Without this an application of applications does not wait for the health of one wave before it begins the next.
+      resource.customizations.health.argoproj.io_Application: |
+        local health = { status = "Progressing", message = "" }
+        if obj.status ~= nil and obj.status.health ~= nil then
+          health.status = obj.status.health.status
+          health.message = obj.status.health.message or ""
+        end
+        return health
+    rbac:
+      policy.default: role:readonly
+  dex: { enabled: false }
+  notifications: { enabled: false }
+  applicationSet: { replicas: 0 }
+  commitServer: { enabled: false }
+  controller:
+    resources: { requests: { cpu: 100m, memory: 256Mi }, limits: { memory: 768Mi } }
+  repoServer:
+    resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { memory: 512Mi } }
+  server:
+    resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 256Mi } }
+  redis:
+    # The same official image that the chart takes from Amazon's registry. One registry less that has to be up.
+    image: { repository: docker.io/library/redis }
+    resources: { requests: { cpu: 20m, memory: 32Mi }, limits: { memory: 128Mi } }

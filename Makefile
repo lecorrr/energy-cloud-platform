@@ -2,13 +2,17 @@
 # Python 3. Nothing in here talks to a real cloud.
 
 .DEFAULT_GOAL := help
-.PHONY: help up check stop down purge
+.PHONY: help up deploy check stop down purge
 
 help: ## Show this
 	@awk 'BEGIN { FS = ":.*## " } /^[a-z-]+:.*## / { printf "%-20s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
 up: ## Start the whole platform here: four machines, Argo CD, the services, the grid operator and 60,000 phones
 	local/up.sh
+
+deploy: ## Build what is here now, committed or not, and roll it out through Git and Argo CD
+	local/deploy.sh
+	local/wait.sh
 
 check: ## Everything about the code: format, warnings, known weaknesses in packages, tests
 	ci/check.sh

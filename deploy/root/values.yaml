@@ -1,0 +1,8 @@
+# Which directory of deploy/clusters says what is different about this cluster.
+cluster: ""
+repository: ""
+revision: main
+
+# In this order. The next wave begins when everything in the one before is healthy.
+applications:
+  argocd: { wave: 0, namespace: argocd, path: deploy/platform/argocd }

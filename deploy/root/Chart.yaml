@@ -1,0 +1,4 @@
+apiVersion: v2
+name: root
+description: Every application of a cluster. Argo CD installs this chart, and with it itself and all the others.
+version: 0.1.0

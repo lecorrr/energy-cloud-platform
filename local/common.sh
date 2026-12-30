@@ -21,3 +21,10 @@ compose_without_variables() { K3S_TOKEN=- SYSTEM_RESERVED=- APPS_RESERVED=- DATA
 kube() { docker compose exec -T system kubectl "$@" < /dev/null; }
 
 kube_apply() { docker compose exec -T system kubectl apply --server-side --force-conflicts --filename - > /dev/null; }
+
+# Files of this repository, rendered by the same Helm that everybody has here.
+render() {
+    docker run --quiet --rm --volume "$PWD/deploy:/deploy:ro" --workdir /deploy --user "$(id -u):$(id -g)" \
+        --env HELM_CACHE_HOME=/tmp/cache --env HELM_CONFIG_HOME=/tmp/config \
+        alpine/helm:4.0.5@sha256:68d4c1fbe831786d6a74ad8efee3655a0ab3d03919cb2f4911e3e391e941c0b5 template "$@"
+}
