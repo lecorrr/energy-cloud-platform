@@ -87,6 +87,7 @@ class Drill(threading.Thread):
             )
         finally:
             switch_on(machine)
+        wait("the notifiers are on two machines again", lambda: len(machines("notifier")) == 2)
 
     def change_the_cluster_by_hand(self) -> None:
         lab.kube("delete", "networkpolicy", "nobody-by-default", "--namespace=energy")
@@ -144,6 +145,10 @@ def sender() -> lab.Pod:
     raise lab.Problem(f"No instance has the address {address}, but the turn to send")
 
 
+def machines(app: str) -> set[str]:
+    return {pod.machine for pod in lab.serving("energy", f"app={app}")}
+
+
 def wait(what: str, condition: Callable[[], bool], longest_seconds: int = LONGEST_SECONDS) -> float:
     started = time.monotonic()
     while not condition():
@@ -176,12 +181,14 @@ def wait_until_calm(before: lab.Report) -> tuple[float, float]:
 def main() -> None:
     drill = Drill()
     drill.start()
-    played = evening.play(not_over=drill.is_alive)
-    fine = evening.judge(played, MOST_TOLD_TWICE)
-    print()
-    lab.table(drill.results)
-    if drill.problem:
-        print(f"\nThe drill did not come to its end.\n{drill.problem}", file=sys.stderr)
+    try:
+        played = evening.play(not_over=drill.is_alive)
+        fine = evening.judge(played, MOST_TOLD_TWICE)
+        print()
+        lab.table(drill.results)
+    finally:
+        if drill.problem:
+            print(f"\nThe drill did not come to its end.\n{drill.problem}", file=sys.stderr)
     sys.exit(0 if fine and not drill.problem else 1)
 
 

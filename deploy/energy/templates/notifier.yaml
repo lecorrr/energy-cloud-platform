@@ -5,7 +5,8 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "2"
 spec:
-  # Only one sends. The other one waits for its turn, which comes when the first is gone.
+  # Only one sends. The other one waits for its turn, which comes when the first is gone. If that is because of its
+  # machine, the other has to be on another one, so rather than beside the first it does not start at all.
   replicas: {{ .Values.notifier.replicas }}
   selector: { matchLabels: { app: notifier } }
   strategy: { rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
@@ -14,7 +15,7 @@ spec:
       labels: { app: notifier }
     spec:
       {{- include "energy.podSecurity" . | nindent 6 }}
-      {{- include "energy.onAppsPool" "notifier" | nindent 6 }}
+      {{- include "energy.onAppsPool" (dict "app" "notifier" "otherwise" "DoNotSchedule") | nindent 6 }}
       containers:
         - name: notifier
           image: {{ include "energy.image" (dict "images" .Values.images "name" "notifier") }}

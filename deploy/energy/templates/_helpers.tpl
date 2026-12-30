@@ -14,8 +14,8 @@ securityContext:
 {{- end }}
 
 {{/*
-One instance on each machine before there are two on any. A machine that is gone for half a minute does not come back
-soon, and by default Kubernetes would wait for it for five.
+One instance on each machine before there are two on any. The arguments are the app, and what to do otherwise. A machine
+that is gone for half a minute does not come back soon, and by default Kubernetes would wait for it for five.
 */}}
 {{- define "energy.onAppsPool" -}}
 nodeSelector: { pool: apps }
@@ -25,8 +25,8 @@ tolerations:
 topologySpreadConstraints:
   - maxSkew: 1
     topologyKey: kubernetes.io/hostname
-    whenUnsatisfiable: ScheduleAnyway
-    labelSelector: { matchLabels: { app: {{ . }} } }
+    whenUnsatisfiable: {{ .otherwise }}
+    labelSelector: { matchLabels: { app: {{ .app }} } }
     # Without this the instances that an update is about to remove would count too.
     matchLabelKeys: [pod-template-hash]
 {{- end }}

@@ -13,7 +13,7 @@ spec:
       labels: { app: api }
     spec:
       {{- include "energy.podSecurity" . | nindent 6 }}
-      {{- include "energy.onAppsPool" "api" | nindent 6 }}
+      {{- include "energy.onAppsPool" (dict "app" "api" "otherwise" "ScheduleAnyway") | nindent 6 }}
       containers:
         - name: api
           image: {{ include "energy.image" (dict "images" .Values.images "name" "api") }}
