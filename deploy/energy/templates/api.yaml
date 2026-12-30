@@ -21,7 +21,7 @@ spec:
           ports: [{ name: http, containerPort: 8080 }]
           env:
             {{- include "energy.databaseEnv" "api" | nindent 12 }}
-            - { name: Load__RequestsAtOnce, value: {{ .Values.api.requestsAtOnce | quote }} }
+            - { name: Load__RequestsAtOnce, value: {{ .Values.api.requestsAtOnce | int | quote }} }
             - { name: Tokens__Issuer, value: {{ .Values.customerTokens.issuer }} }
             - { name: Tokens__Audience, value: {{ .Values.customerTokens.audience }} }
             - { name: Tokens__PublicKey, valueFrom: { configMapKeyRef: { name: customer-tokens, key: public.pem } } }
