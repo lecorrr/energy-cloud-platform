@@ -6,11 +6,13 @@ COPY src/Common/Common.csproj src/Common/packages.lock.json src/Common/
 COPY src/Api/Api.csproj src/Api/packages.lock.json src/Api/
 COPY src/Notifier/Notifier.csproj src/Notifier/packages.lock.json src/Notifier/
 COPY src/Schema/Schema.csproj src/Schema/packages.lock.json src/Schema/
-RUN for project in src/Api src/Notifier src/Schema; do dotnet restore "$project" --locked-mode || exit 1; done
+COPY local/Outside/Outside.csproj local/Outside/packages.lock.json local/Outside/
+RUN for project in src/Api src/Notifier src/Schema local/Outside; do dotnet restore "$project" --locked-mode || exit 1; done
 
 FROM packages AS build
 COPY src src
-RUN for project in src/Api src/Notifier src/Schema; do \
+COPY local/Outside local/Outside
+RUN for project in src/Api src/Notifier src/Schema local/Outside; do \
       dotnet publish "$project" --no-restore --configuration Release --output "/app/$(basename "$project")" || exit 1; \
     done
 
@@ -39,3 +41,7 @@ ENTRYPOINT ["dotnet", "EnergyCloud.Notifier.dll"]
 FROM runtime AS schema
 COPY --from=build /app/Schema .
 ENTRYPOINT ["dotnet", "EnergyCloud.Schema.dll"]
+
+FROM runtime AS outside
+COPY --from=build /app/Outside .
+ENTRYPOINT ["dotnet", "EnergyCloud.Outside.dll"]

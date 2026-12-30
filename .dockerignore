@@ -2,6 +2,7 @@
 !src
 !tests
 !EnergyCloud.slnx
+!local/Outside
 !.editorconfig
 !global.json
 !Directory.*.props
