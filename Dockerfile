@@ -1,6 +1,7 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0.405-noble@sha256:20ea3ff66cb468380b277c332b64cf816a385e44179a11f43fbd9385de4b0f60 AS packages
 WORKDIR /source
-ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
+# An instance that has just started gets its share of the rush at once. It has no time to compile its code only then.
+ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 PublishReadyToRun=true
 COPY .editorconfig global.json Directory.Build.props Directory.Packages.props ./
 COPY src/Common/Common.csproj src/Common/packages.lock.json src/Common/
 COPY src/Api/Api.csproj src/Api/packages.lock.json src/Api/
@@ -13,7 +14,8 @@ FROM packages AS build
 COPY src src
 COPY local/Outside local/Outside
 RUN for project in src/Api src/Notifier src/Schema local/Outside; do \
-      dotnet publish "$project" --no-restore --configuration Release --output "/app/$(basename "$project")" || exit 1; \
+      dotnet publish "$project" --no-restore --use-current-runtime --self-contained false --configuration Release \
+        --output "/app/$(basename "$project")" || exit 1; \
     done
 
 # For ci/check.sh. Whatever is wrong with the format, a warning or a package already stops this build.
