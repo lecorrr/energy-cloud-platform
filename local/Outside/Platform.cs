@@ -21,6 +21,10 @@ internal sealed class Platform(IOptions<OutsideOptions> options, Report report) 
         // A load balancer in front of the nodes would spread the connections. Here the client looks up both nodes again.
         PooledConnectionLifetime = TimeSpan.FromSeconds(15),
         ConnectTimeout = TimeSpan.FromSeconds(2),
+        // Phones have one each. This is a single program with a limited number of files, and .NET ends with the words
+        // "Out of memory" when it has none left for a new thread. Whoever finds no free connection waits for one, and
+        // the ten seconds below are running.
+        MaxConnectionsPerServer = 5000,
     })
     {
         BaseAddress = new(options.Value.Platform),

@@ -10,3 +10,4 @@ cluster, and nobody but invented customers was hurt.
 | [03 The check that failed everybody](03-the-check-that-failed-everybody.md) | A health check found every instance ill, so it was ignored |
 | [04 The million](04-the-million.md) | A setting was correct in the file and nonsense in the cluster |
 | [05 The instances that only said no](05-the-instances-that-only-said-no.md) | Under the largest load the platform answered almost nobody |
+| [06 The crowd that fell over first](06-the-crowd-that-fell-over-first.md) | The phones died before the platform did, and of something else than they said |
