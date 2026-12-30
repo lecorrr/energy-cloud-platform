@@ -22,7 +22,7 @@ spec:
           ports: [{ name: http, containerPort: 8080 }]
           env:
             {{- include "energy.databaseEnv" "notifier" | nindent 12 }}
-            - { name: Pace__ApiPods, value: api.{{ .Release.Namespace }}.svc.cluster.local. }
+            - { name: Pace__Api, value: "http://api.{{ .Release.Namespace }}.svc.cluster.local.:8080" }
             - { name: Pace__RequestsPerSecondPerPod, value: {{ .Values.pace.requestsPerSecondPerPod | quote }} }
             - { name: Pace__Share, value: {{ .Values.pace.share | quote }} }
             - { name: Pace__Deadline, value: {{ .Values.pace.deadline | quote }} }

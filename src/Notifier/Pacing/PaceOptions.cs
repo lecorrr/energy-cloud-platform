@@ -6,9 +6,9 @@ internal sealed class PaceOptions
 {
     public const string Section = "Pace";
 
-    /// <summary>A name that resolves to the address of every instance of the API that is ready.</summary>
-    [Required]
-    public string ApiPods { get; init; } = "";
+    /// <summary>The API inside the cluster. The name in it resolves to the address of every single instance.</summary>
+    [Required, Url]
+    public string Api { get; init; } = "";
 
     /// <summary>What one instance of the API answers in a second within its limits. Measured, not guessed.</summary>
     [Range(1, 1_000_000)]

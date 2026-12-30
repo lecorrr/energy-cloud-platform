@@ -6,3 +6,4 @@ cluster, and nobody but invented customers was hurt.
 | | |
 |---|---|
 | [01 The turn of a dead sender](01-the-turn-of-a-dead-sender.md) | A machine was switched off, and nobody was told anything any more |
+| [02 The instances on the list](02-the-instances-on-the-list.md) | Half of the instances were gone, and the pace counted all of them |

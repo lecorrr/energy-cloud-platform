@@ -13,9 +13,15 @@ securityContext:
   capabilities: { drop: [ALL] }
 {{- end }}
 
-{{/* One instance on each machine before there are two on any. */}}
+{{/*
+One instance on each machine before there are two on any. A machine that is gone for half a minute does not come back
+soon, and by default Kubernetes would wait for it for five.
+*/}}
 {{- define "energy.onAppsPool" -}}
 nodeSelector: { pool: apps }
+tolerations:
+  - { key: node.kubernetes.io/unreachable, operator: Exists, effect: NoExecute, tolerationSeconds: 30 }
+  - { key: node.kubernetes.io/not-ready, operator: Exists, effect: NoExecute, tolerationSeconds: 30 }
 topologySpreadConstraints:
   - maxSkew: 1
     topologyKey: kubernetes.io/hostname

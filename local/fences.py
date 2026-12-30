@@ -29,7 +29,7 @@ ELSEWHERE = {
 TARGETS = (*OUR_PORTS, *ELSEWHERE)
 MAY = {
     "api": {"database"},
-    "notifier": {"database", "push service"},
+    "notifier": {"api", "database", "push service"},
     "database": {"database", "cluster"},
     "gateway": {"api"},
     "autoscaler": {"notifier"},

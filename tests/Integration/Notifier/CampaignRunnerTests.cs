@@ -207,7 +207,7 @@ public sealed class CampaignRunnerTests(Postgres server) : IAsyncLifetime
     public async Task Without_a_ready_api_nobody_is_told_but_the_instances_are_asked_for()
     {
         await Database.AddCustomer("3.1", phones: 25);
-        await using var notifier = Start(phonesPerSecond: 1, apiPods: "nobody.invalid");
+        await using var notifier = Start(phonesPerSecond: 1, apiUrl: "http://nobody.invalid");
         var version = await Schedule(_tomorrow, ("3.1", 8, 12));
         await Until(async () => await Campaigns() == 1);
         await Task.Delay(200, Cancel);
@@ -238,10 +238,10 @@ public sealed class CampaignRunnerTests(Postgres server) : IAsyncLifetime
         Assert.InRange(_push.Accepted[^1].At - _push.Accepted[0].At, (2 * SecondMs) - 10, long.MaxValue);
     }
 
-    private NotifierHost Start(int phonesPerSecond = 100, string apiPods = "localhost", int secondMs = 10)
+    private NotifierHost Start(int phonesPerSecond = 100, string? apiUrl = null, int secondMs = 10)
     {
         var notifier = new NotifierHost(
-            Database.Options("notifier"), _push.Url, apiPods, phonesPerSecond, secondMs);
+            Database.Options("notifier"), _push.Url, apiUrl ?? _push.Url, phonesPerSecond, secondMs);
         notifier.StartServer();
         return notifier;
     }

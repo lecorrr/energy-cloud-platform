@@ -15,7 +15,7 @@ internal sealed class NotifierHost : WebApplicationFactory<CampaignRunner>
     private readonly TestLog _log = new(TestContext.Current.TestOutputHelper!);
     private readonly FastTime _time;
 
-    public NotifierHost(DatabaseOptions database, string pushUrl, string apiPods, int phonesPerSecond, int secondMs)
+    public NotifierHost(DatabaseOptions database, string pushUrl, string apiUrl, int phonesPerSecond, int secondMs)
     {
         _time = new(secondMs);
         _settings = new()
@@ -25,7 +25,7 @@ internal sealed class NotifierHost : WebApplicationFactory<CampaignRunner>
             ["Database:Name"] = database.Name,
             ["Database:User"] = database.User,
             ["Database:Password"] = database.Password,
-            ["Pace:ApiPods"] = apiPods,
+            ["Pace:Api"] = apiUrl,
             ["Pace:RequestsPerSecondPerPod"] = $"{phonesPerSecond}",
             ["Pace:Share"] = "1",
             ["Pace:RequestsPerPhone"] = "1",

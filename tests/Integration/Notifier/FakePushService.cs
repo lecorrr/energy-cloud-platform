@@ -26,6 +26,8 @@ internal sealed class FakePushService : IAsyncDisposable
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         _app = builder.Build();
         _app.MapPost("/v1/projects/vohnyk/messages:send", Receive);
+        // In these tests it is the one instance of the API too, which the notifier asks whether it is well.
+        _app.MapGet("/health/ready", () => Results.Ok());
     }
 
     public string Url => _app.Urls.Single();

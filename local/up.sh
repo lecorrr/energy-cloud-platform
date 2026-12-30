@@ -46,6 +46,12 @@ END
     role_secret notifier notifier
 } | kube_apply
 
+# What everybody in the cluster depends on, name lookups first of all, stays away from the machines that come and go.
+for service in coredns metrics-server local-path-provisioner; do
+    kube patch deployment "$service" --namespace kube-system \
+        --patch '{"spec": {"template": {"spec": {"nodeSelector": {"pool": "system"}}}}}' > /dev/null
+done
+
 say "3/5  Images, and this repository in the cluster's Git server"
 local/deploy.sh
 
