@@ -1,0 +1,15 @@
+{{- /* With the gateway, because Argo CD itself is installed before there is anything like a route. */ -}}
+{{- with .Values.argocdHostname }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: argocd
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  parentRefs: [{ name: public, namespace: {{ $.Release.Namespace }} }]
+  hostnames: [{{ . | quote }}]
+  rules:
+    - backendRefs: [{ name: argocd-server, port: 80 }]
+{{- end }}

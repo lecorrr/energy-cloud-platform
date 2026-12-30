@@ -6,3 +6,6 @@ revision: main
 # In this order. The next wave begins when everything in the one before is healthy.
 applications:
   argocd: { wave: 0, namespace: argocd, path: deploy/platform/argocd }
+  gateway: { wave: 1, namespace: envoy-gateway-system, path: deploy/platform/gateway }
+  keda: { wave: 1, namespace: keda, path: deploy/platform/keda }
+  cloudnative-pg: { wave: 1, namespace: cnpg-system, path: deploy/platform/cloudnative-pg }

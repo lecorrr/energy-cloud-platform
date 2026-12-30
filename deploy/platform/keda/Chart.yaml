@@ -1,0 +1,8 @@
+apiVersion: v2
+name: keda
+description: KEDA, which scales by what is about to happen and not only by what the CPU does
+version: 0.1.0
+dependencies:
+  - name: keda
+    version: 2.21.2
+    repository: https://kedacore.github.io/charts

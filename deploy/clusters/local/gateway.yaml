@@ -1,0 +1,2 @@
+# The gateway of this cluster listens on this computer alone.
+argocdHostname: argocd.localhost

@@ -1,0 +1,14 @@
+# Under which name the gateway shows the page of Argo CD, which anybody can read. Without a name it does not.
+argocdHostname: ""
+
+envoy:
+  replicas: 2
+  resources: { requests: { cpu: 200m, memory: 128Mi }, limits: { memory: 256Mi } }
+
+gateway-helm:
+  deployment:
+    envoyGateway:
+      resources: { requests: { cpu: 50m, memory: 96Mi }, limits: { memory: 384Mi } }
+    pod:
+      nodeSelector: { pool: system }
+      tolerations: [{ key: CriticalAddonsOnly, operator: Exists }]

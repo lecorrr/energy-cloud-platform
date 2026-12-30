@@ -1,0 +1,7 @@
+keda:
+  resources:
+    operator: { requests: { cpu: 50m, memory: 64Mi }, limits: { memory: 256Mi } }
+    metricServer: { requests: { cpu: 20m, memory: 48Mi }, limits: { memory: 192Mi } }
+    webhooks: { requests: { cpu: 10m, memory: 24Mi }, limits: { memory: 96Mi } }
+  nodeSelector: { pool: system }
+  tolerations: [{ key: CriticalAddonsOnly, operator: Exists }]
