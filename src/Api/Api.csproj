@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="../Common/Common.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="EnergyCloud.Integration" />
+    <InternalsVisibleTo Include="EnergyCloud.Unit" />
+  </ItemGroup>
+</Project>
