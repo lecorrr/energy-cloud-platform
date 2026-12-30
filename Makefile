@@ -2,7 +2,7 @@
 # Python 3. Nothing in here talks to a real cloud.
 
 .DEFAULT_GOAL := help
-.PHONY: help up demo fences capacity deploy check stop down purge
+.PHONY: help up demo drill fences capacity deploy check stop down purge
 
 help: ## Show this
 	@awk 'BEGIN { FS = ":.*## " } /^[a-z-]+:.*## / { printf "%-20s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -12,6 +12,9 @@ up: ## Start the whole platform here: four machines, Argo CD, the services, the 
 
 demo: ## One evening: the grid operator announces tomorrow's outages and everybody hears about it
 	python3 local/evening.py
+
+drill: ## The evening again, while an instance, the sender, the database and a whole machine die
+	python3 local/drill.py
 
 fences: ## Try from inside who can reach whom, and who runs where
 	python3 local/fences.py
