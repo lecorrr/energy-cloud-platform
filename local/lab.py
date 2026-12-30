@@ -1,14 +1,39 @@
-"""What the scripts here share: the cluster and the database."""
+"""What the scripts here share: the outside world, the cluster and the database, and what the customers noticed."""
 
 import json
+import re
 import subprocess
+import urllib.error
+import urllib.request
+from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import Any
 
+OUTSIDE = "http://127.0.0.1:8623"
 SYSTEM_NODE = "energy-cloud-system-1"
 
 
 class Problem(SystemExit):
     """Ends the script and says why."""
+
+
+def ask(method: str, path: str, body: object = None) -> Any:
+    """What the simulator of the outside world answers."""
+    request = urllib.request.Request(
+        OUTSIDE + path,
+        method=method,
+        data=None if body is None else json.dumps(body).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=120) as response:
+            text = response.read()
+    except urllib.error.HTTPError as problem:
+        raise Problem(f"{method} {path}: {problem.code} {problem.read().decode()}") from problem
+    except OSError as problem:
+        raise Problem(f"The outside world does not answer ({problem}). Does 'make up' run through?") from problem
+    return json.loads(text) if text else None
 
 
 def run(*command: str, text: str | None = None) -> str:
@@ -70,3 +95,53 @@ def serving(namespace: str, label: str) -> list[Pod]:
         for name, address, machine, ready, leaves_at in map(str.split, lines)
         if ready == "true" and leaves_at == "<none>"
     ]
+
+
+def ready_pods(deployment: str) -> int:
+    path = "jsonpath={.status.readyReplicas}"
+    return int(kube("get", "deployment", deployment, "--namespace=energy", f"--output={path}") or 0)
+
+
+@dataclass(frozen=True)
+class Report:
+    """What the customers noticed. The difference of two reports is what they noticed in between."""
+
+    counts: Counter[str]
+    requests_by_ms: Counter[int]
+    # From the moment they opened the app, with everything that it had to ask again.
+    people_by_ms: Counter[int]
+
+    @classmethod
+    def now(cls) -> "Report":
+        report = ask("GET", "/report")
+        requests, people = (
+            Counter({int(ms): count for ms, count in report[name].items()}) for name in ("requestsByMs", "peopleByMs")
+        )
+        return cls(Counter(report["counts"]), requests, people)
+
+    def __sub__(self, earlier: "Report") -> "Report":
+        return Report(
+            self.counts - earlier.counts,
+            self.requests_by_ms - earlier.requests_by_ms,
+            self.people_by_ms - earlier.people_by_ms,
+        )
+
+    def refused(self, what: str = "[a-z]+") -> int:
+        """Answers that made an app try again: about the outages, the account or a reading, or about all of these."""
+        return sum(count for answer, count in self.counts.items() if re.fullmatch(rf"{what} (0|5\d\d)", answer))
+
+
+def percentile(by_ms: Counter[int], share: float) -> int:
+    left = share * by_ms.total()
+    for ms, count in sorted(by_ms.items()):
+        left -= count
+        if left <= 0:
+            return ms
+    return 0
+
+
+def table(lines: Iterable[tuple[str, str]]) -> None:
+    lines = list(lines)
+    width = max(len(name) for name, _ in lines)
+    for name, value in lines:
+        print(f"  {name:<{width}}  {value}")
