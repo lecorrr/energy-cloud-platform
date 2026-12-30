@@ -2,10 +2,22 @@
 # Python 3. Nothing in here talks to a real cloud.
 
 .DEFAULT_GOAL := help
-.PHONY: help check
+.PHONY: help up check stop down purge
 
 help: ## Show this
 	@awk 'BEGIN { FS = ":.*## " } /^[a-z-]+:.*## / { printf "%-20s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
+up: ## Start the whole platform here: four machines, Argo CD, the services, the grid operator and 60,000 phones
+	local/up.sh
+
 check: ## Everything about the code: format, warnings, known weaknesses in packages, tests
 	ci/check.sh
+
+stop: ## Stop everything and keep it. "make up" goes on where it was
+	docker compose stop
+
+down: ## Stop everything and forget its data. The memory is free again
+	local/down.sh
+
+purge: ## The same, and delete the images that were built or downloaded for this. The disk is free again
+	local/purge.sh

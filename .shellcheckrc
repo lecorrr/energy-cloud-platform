@@ -1,0 +1,3 @@
+# The scripts share local/common.sh, which is next to them.
+source-path=SCRIPTDIR
+external-sources=true

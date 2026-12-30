@@ -1,0 +1,28 @@
+# What the cluster can reach outside of itself, by name: the fixed addresses of compose.yaml.
+apiVersion: v1
+kind: Namespace
+metadata: { name: outside }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: git, namespace: outside }
+spec: { clusterIP: None, ports: [{ port: 8080 }] }
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata: { name: git, namespace: outside, labels: { kubernetes.io/service-name: git } }
+addressType: IPv4
+ports: [{ port: 8080 }]
+endpoints: [{ addresses: [10.187.20.3] }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: push, namespace: outside }
+spec: { clusterIP: None, ports: [{ port: 8080 }] }
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata: { name: push, namespace: outside, labels: { kubernetes.io/service-name: push } }
+addressType: IPv4
+ports: [{ port: 8080 }]
+endpoints: [{ addresses: [10.187.20.4] }]

@@ -1,0 +1,121 @@
+# The four machines of a cluster and the world outside of it. "make up" writes the variables into .env.
+name: energy-cloud
+
+x-node: &node
+  image: rancher/k3s:v1.37.4-k3s1@sha256:df13d70f3ae9f8b4fc60516ef6c78d6f7da7367e41016611ed9a7f2e9b804f9a
+  privileged: true
+  cgroup: private
+  tmpfs: [/run, /var/run]
+  volumes:
+    - ./local/registries.yaml:/etc/rancher/k3s/registries.yaml:ro
+    # A node proves with this password that it is the one that joined before. The image keeps everything else in volumes.
+    - /etc/rancher/node
+
+x-agent: &agent
+  <<: *node
+  environment:
+    K3S_TOKEN: ${K3S_TOKEN:?run make up}
+    K3S_URL: https://system:6443
+  depends_on:
+    system: { condition: service_healthy }
+  healthcheck:
+    test: wget -qO- http://127.0.0.1:10248/healthz
+    interval: 3s
+    timeout: 3s
+    retries: 60
+
+services:
+  # Runs the cluster itself: its API, Argo CD and the operators. Nothing of ours is let in.
+  system:
+    <<: *node
+    hostname: system
+    environment:
+      K3S_TOKEN: ${K3S_TOKEN:?run make up}
+    command:
+      - server
+      - --disable=traefik,gateway-api-crd
+      - --node-label=pool=system
+      - --node-taint=CriticalAddonsOnly=true:NoSchedule
+      - --kubelet-arg=system-reserved=${SYSTEM_RESERVED:?run make up}
+      - --kubelet-arg=fail-cgroupv1=false
+    cpus: 2
+    mem_limit: 3584m
+    ports: ["127.0.0.1:6552:6443"]
+    networks: { default: { ipv4_address: 10.187.20.10 } }
+    healthcheck:
+      test: kubectl get --raw /readyz
+      interval: 3s
+      timeout: 5s
+      retries: 60
+
+  # Our services, and the gateway through which everybody comes in.
+  apps-1:
+    <<: *agent
+    hostname: apps-1
+    command: &apps
+      - agent
+      - --node-label=pool=apps
+      - --node-label=svccontroller.k3s.cattle.io/enablelb=true
+      - --kubelet-arg=system-reserved=${APPS_RESERVED:?run make up}
+      - --kubelet-arg=fail-cgroupv1=false
+    cpus: 2
+    mem_limit: 2g
+    ports: ["127.0.0.1:8620:80"]
+    networks: { default: { ipv4_address: 10.187.20.11, aliases: [platform] } }
+
+  apps-2:
+    <<: *agent
+    hostname: apps-2
+    command: *apps
+    cpus: 2
+    mem_limit: 2g
+    networks: { default: { ipv4_address: 10.187.20.12, aliases: [platform] } }
+
+  # The database. The taint keeps everything else away from it.
+  data:
+    <<: *agent
+    hostname: data
+    command:
+      - agent
+      - --node-label=pool=data
+      - --node-taint=pool=data:NoSchedule
+      - --kubelet-arg=system-reserved=${DATA_RESERVED:?run make up}
+      - --kubelet-arg=fail-cgroupv1=false
+    cpus: 2
+    mem_limit: 2g
+    networks: { default: { ipv4_address: 10.187.20.13 } }
+
+  registry:
+    image: registry:3.1.5@sha256:b16f50434f3fc0f545c4b340b166b0d80f229c027859729bff1407396d006586
+    environment:
+      OTEL_TRACES_EXPORTER: none
+    mem_limit: 256m
+    ports: ["127.0.0.1:8621:5000"]
+    networks: { default: { ipv4_address: 10.187.20.2 } }
+
+  git:
+    build: local/git
+    mem_limit: 128m
+    ports: ["127.0.0.1:8622:8080"]
+    networks: { default: { ipv4_address: 10.187.20.3 } }
+
+  # The grid operator, the push service and the phones.
+  outside:
+    build: { context: ., target: outside }
+    environment:
+      Outside__Platform: http://platform
+      Outside__TokenIssuer: https://login.vohnyk.example
+      Outside__TokenAudience: app
+    secrets: [Outside__TokenKey, Outside__OperatorSecret]
+    # Little of it is used, except when everybody is told at once and tens of thousands of phones wait for an answer.
+    mem_limit: 1536m
+    ports: ["127.0.0.1:8623:8080"]
+    networks: { default: { ipv4_address: 10.187.20.4 } }
+
+secrets:
+  Outside__TokenKey: { file: .local/token-key.pem }
+  Outside__OperatorSecret: { file: .local/operator-secret }
+
+networks:
+  default:
+    ipam: { config: [{ subnet: 10.187.20.0/26 }] }
