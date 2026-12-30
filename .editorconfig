@@ -1,0 +1,33 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+[*.{cs,py,sh}]
+indent_size = 4
+
+[*.cs]
+max_line_length = 120
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_style_var_when_type_is_apparent = true:suggestion
+csharp_new_line_before_open_brace = all
+dotnet_sort_system_directives_first = true
+dotnet_diagnostic.IDE0005.severity = warning
+dotnet_diagnostic.IDE0161.severity = warning
+# The log calls here are few and not in a hot path. Generated methods for each would hide the sentence.
+dotnet_diagnostic.CA1848.severity = none
+dotnet_diagnostic.CA1873.severity = none
+
+[tests/**.cs]
+# A test is named with a sentence.
+dotnet_diagnostic.CA1707.severity = none
+# xUnit has no synchronization context to return to.
+dotnet_diagnostic.CA2007.severity = none
+
+[Makefile]
+indent_style = tab

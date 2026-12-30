@@ -1,0 +1,15 @@
+bin/
+obj/
+artifacts/
+TestResults/
+__pycache__/
+*.log
+
+.idea/
+.vscode/
+*.user
+
+# What this machine's cluster writes: passwords, keys, measurements
+.local/
+.env
+compose.override.yaml
