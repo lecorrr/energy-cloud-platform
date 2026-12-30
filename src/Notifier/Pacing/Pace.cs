@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using EnergyCloud.Common;
+using EnergyCloud.Notifier.Campaigns;
 using Microsoft.Extensions.Options;
 
 namespace EnergyCloud.Notifier.Pacing;
@@ -48,4 +49,9 @@ internal static class PacingExtensions
         builder.AddCheckedOptions<PaceOptions>(PaceOptions.Section);
         builder.Services.AddSingleton<Pace>();
     }
+
+    /// <summary>How many instances of the API the campaign needs. The autoscaler asks this every few seconds.</summary>
+    public static void MapCapacity(this IEndpointRouteBuilder routes) => routes.MapGet("/capacity",
+        async (CampaignStore store, Pace pace, CancellationToken cancel) =>
+            new { Pods = pace.PodsFor(await store.PhonesToTell(cancel)) });
 }

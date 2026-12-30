@@ -3,6 +3,7 @@
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Testcontainers.PostgreSql" />
     <ProjectReference Include="../../src/Api/Api.csproj" />
+    <ProjectReference Include="../../src/Notifier/Notifier.csproj" />
     <ProjectReference Include="../../src/Schema/Schema.csproj" />
   </ItemGroup>
 </Project>
