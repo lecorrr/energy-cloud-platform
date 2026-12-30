@@ -1,0 +1,78 @@
+# Nobody talks to anybody here, except as written below. "make fences" tries it out from inside the pods.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: nobody-by-default
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }
+          podSelector: { matchLabels: { k8s-app: kube-dns } }
+      ports: [{ protocol: UDP, port: 53 }, { protocol: TCP, port: 53 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api
+spec:
+  podSelector: { matchLabels: { app: api } }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: envoy-gateway-system } }
+          podSelector: { matchLabels: { gateway.envoyproxy.io/owning-gateway-name: public } }
+  egress:
+    - to: [{ podSelector: { matchLabels: { cnpg.io/cluster: energy-db } } }]
+      ports: [{ port: 5432 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: notifier
+spec:
+  podSelector: { matchLabels: { app: notifier } }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: keda } } }]
+      ports: [{ port: 8080 }]
+  egress:
+    - to: [{ podSelector: { matchLabels: { cnpg.io/cluster: energy-db } } }]
+      ports: [{ port: 5432 }]
+    - to: [{ ipBlock: { cidr: {{ .Values.push.cidr }} } }]
+      ports: [{ port: {{ .Values.push.port }} }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: schema
+spec:
+  podSelector: { matchLabels: { app: schema } }
+  policyTypes: [Egress]
+  egress:
+    - to: [{ podSelector: { matchLabels: { cnpg.io/cluster: energy-db } } }]
+      ports: [{ port: 5432 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: database
+spec:
+  podSelector: { matchLabels: { cnpg.io/cluster: energy-db } }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector: { matchLabels: { app: api } }
+        - podSelector: { matchLabels: { app: notifier } }
+        - podSelector: { matchLabels: { app: schema } }
+        - podSelector: { matchLabels: { cnpg.io/cluster: energy-db } }
+      ports: [{ port: 5432 }]
+    # The operator asks every instance how it is.
+    - from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: cnpg-system } } }]
+      ports: [{ port: 8000 }]
+  egress:
+    - to: [{ podSelector: { matchLabels: { cnpg.io/cluster: energy-db } } }]
+      ports: [{ port: 5432 }]
+    - to: [{ ipBlock: { cidr: {{ .Values.kubernetesApi.cidr }} } }]
+      ports: [{ port: {{ .Values.kubernetesApi.port }} }]

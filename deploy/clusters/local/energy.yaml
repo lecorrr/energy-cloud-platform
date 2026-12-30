@@ -10,9 +10,13 @@ pace:
 push:
   url: http://push.outside:8080
   project: vohnyk
+  cidr: 10.187.20.4/32
+  port: 8080
 
 database:
   instances: 2
   storageClass: local-path
   size: 2Gi
   memory: 384Mi
+
+kubernetesApi: { cidr: 10.187.20.10/32, port: 6443 }

@@ -26,6 +26,9 @@ customerTokens:
 push:
   url: ""
   project: ""
+  # Where that is, for the network policy.
+  cidr: ""
+  port: 443
 
 database:
   image: ghcr.io/cloudnative-pg/postgresql:18.7-minimal-trixie@sha256:f438b123b736732a3632dd6475336f28f5ba6f0ae947f0a857d554b03d4d980d
@@ -35,3 +38,6 @@ database:
   size: ""
   cpu: 500m
   memory: 512Mi
+
+# The Kubernetes API, which the database instances ask who of them is the primary.
+kubernetesApi: { cidr: "", port: 443 }
