@@ -1,0 +1,8 @@
+# Postmortems
+
+What went wrong while this was built and drilled, why, and what has changed since. All of it happened on the local
+cluster, and nobody but invented customers was hurt.
+
+| | |
+|---|---|
+| [01 The turn of a dead sender](01-the-turn-of-a-dead-sender.md) | A machine was switched off, and nobody was told anything any more |
