@@ -23,11 +23,12 @@ internal sealed class ApiHost : WebApplicationFactory<ScheduleKeeper>
     private static readonly ECDsa _issuerKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
 
     private readonly DatabaseOptions _database;
+    private readonly int _requestsAtOnce;
     private readonly TestLog _log = new(TestContext.Current.TestOutputHelper!);
 
-    public ApiHost(DatabaseOptions database)
+    public ApiHost(DatabaseOptions database, int requestsAtOnce = 100)
     {
-        _database = database;
+        (_database, _requestsAtOnce) = (database, requestsAtOnce);
         UseKestrel();
     }
 
@@ -44,6 +45,7 @@ internal sealed class ApiHost : WebApplicationFactory<ScheduleKeeper>
             ["Database:Password"] = _database.Password,
             ["Database:TimeoutSeconds"] = $"{_database.TimeoutSeconds}",
             ["GridOperator:Secret"] = $"whsec_{Convert.ToBase64String(_operatorSecret)}",
+            ["Load:RequestsAtOnce"] = $"{_requestsAtOnce}",
             ["Tokens:Issuer"] = Issuer,
             ["Tokens:Audience"] = Audience,
             ["Tokens:PublicKey"] = _issuerKey.ExportSubjectPublicKeyInfoPem(),
