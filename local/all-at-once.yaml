@@ -1,0 +1,5 @@
+# How it goes without this project's idea: the pushes leave as fast as they can, and the autoscaler sees only the CPU.
+pace:
+  share: 1
+  requestsPerSecondPerPod: 1000000
+  deadline: "02:00:00"
