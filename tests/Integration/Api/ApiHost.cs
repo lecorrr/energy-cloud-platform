@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
@@ -8,13 +9,18 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 
 namespace EnergyCloud.Integration.Api;
 
-/// <summary>The API as it runs in a cluster, with the key of the grid operator in the test's hands.</summary>
+/// <summary>The API as it runs in a cluster, with the keys of the issuer and of the grid operator in the test's hands.</summary>
 internal sealed class ApiHost : WebApplicationFactory<ScheduleKeeper>
 {
+    private const string Issuer = "https://login.test";
+    private const string Audience = "app";
     private static readonly byte[] _operatorSecret = RandomNumberGenerator.GetBytes(24);
+    private static readonly ECDsa _issuerKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
 
     private readonly DatabaseOptions _database;
     private readonly TestLog _log = new(TestContext.Current.TestOutputHelper!);
@@ -38,12 +44,38 @@ internal sealed class ApiHost : WebApplicationFactory<ScheduleKeeper>
             ["Database:Password"] = _database.Password,
             ["Database:TimeoutSeconds"] = $"{_database.TimeoutSeconds}",
             ["GridOperator:Secret"] = $"whsec_{Convert.ToBase64String(_operatorSecret)}",
+            ["Tokens:Issuer"] = Issuer,
+            ["Tokens:Audience"] = Audience,
+            ["Tokens:PublicKey"] = _issuerKey.ExportSubjectPublicKeyInfoPem(),
             [WebHostDefaults.ServerUrlsKey] = "http://127.0.0.1:0",
         };
         foreach (var (name, value) in settings)
         {
             builder.UseSetting(name, value);
         }
+    }
+
+    public static string Token(
+        Guid customer, string issuer = Issuer, string audience = Audience, SigningCredentials? key = null, int validMinutes = 5)
+    {
+        var now = DateTime.UtcNow;
+        return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = issuer,
+            Audience = audience,
+            Claims = new Dictionary<string, object> { ["sub"] = customer.ToString() },
+            NotBefore = now.AddHours(-1),
+            IssuedAt = now.AddHours(-1),
+            Expires = now.AddMinutes(validMinutes),
+            SigningCredentials = key ?? new(new ECDsaSecurityKey(_issuerKey), SecurityAlgorithms.EcdsaSha256),
+        });
+    }
+
+    public HttpClient ClientOf(Guid customer)
+    {
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", Token(customer));
+        return client;
     }
 
     /// <summary>Sends a schedule as the grid operator does.</summary>
