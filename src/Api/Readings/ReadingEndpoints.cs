@@ -11,7 +11,8 @@ internal static class ReadingEndpoints
 
     public static void AddReadings(this IHostApplicationBuilder builder) => builder.Services.AddSingleton<ReadingStore>();
 
-    public static void MapReadings(this IEndpointRouteBuilder routes) => routes.MapPut("/v1/readings/{id:guid}", Confirm);
+    public static void MapReadings(this IEndpointRouteBuilder routes) =>
+        routes.MapPut("/v1/readings/{id:guid}", Confirm).NeedsDatabase();
 
     private static async Task<IResult> Confirm(
         Guid id, Content content, ClaimsPrincipal user, ReadingStore store, TimeProvider time, CancellationToken cancel)

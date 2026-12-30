@@ -8,7 +8,8 @@ internal static class AccountEndpoints
 {
     public static void AddAccounts(this IHostApplicationBuilder builder) => builder.Services.AddSingleton<AccountStore>();
 
-    public static void MapAccounts(this IEndpointRouteBuilder routes) => routes.MapGet("/v1/account", Show);
+    public static void MapAccounts(this IEndpointRouteBuilder routes) =>
+        routes.MapGet("/v1/account", Show).NeedsDatabase();
 
     private static async Task<IResult> Show(ClaimsPrincipal user, AccountStore store, CancellationToken cancel) =>
         await store.Find(user.CustomerId(), cancel) is { } account

@@ -57,6 +57,22 @@ public sealed class FailureTests(Postgres server) : ApiTests(server)
         Assert.Equal(HttpStatusCode.OK, (await first).StatusCode);
     }
 
+    [Fact]
+    public async Task Everybody_who_waits_for_the_database_leaves_room_for_the_others()
+    {
+        await using var api = new ApiHost(Database.Options("api"), requestsAtOnce: 10);
+        var client = api.ClientOf(await Database.AddCustomer());
+        var busy = await KeepAccountsWaiting();
+
+        var accounts = Enumerable.Range(0, 20).Select(_ => client.GetAsync("/v1/account", Cancel)).ToList();
+        await Task.Delay(300, Cancel);
+        var outages = await client.GetAsync("/v1/outages/1.1", Cancel);
+        await busy.DisposeAsync();
+
+        Assert.Equal(HttpStatusCode.OK, outages.StatusCode);
+        Assert.Equal(6, (await Task.WhenAll(accounts)).Count(answer => answer.StatusCode == HttpStatusCode.OK));
+    }
+
     /// <summary>Whoever asks for an account waits until this is disposed of.</summary>
     private async Task<IAsyncDisposable> KeepAccountsWaiting()
     {

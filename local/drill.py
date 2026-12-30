@@ -68,7 +68,8 @@ class Drill(threading.Thread):
         noticed = lab.Report.now() - before
         self.note(
             "The primary database is killed",
-            f"readings are confirmed again after {seconds:.0f} s, {noticed.refused()} requests had to be sent again",
+            f"readings are confirmed again after {seconds:.0f} s, {noticed.refused()} requests had to be sent again,"
+            f" {noticed.refused('outages')} of them about the outages",
         )
 
     def lose_a_machine(self) -> None:
