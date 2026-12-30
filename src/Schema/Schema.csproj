@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Migrations/*.sql" />
+    <PackageReference Include="dbup-postgresql" />
+    <ProjectReference Include="../Common/Common.csproj" />
+  </ItemGroup>
+</Project>
