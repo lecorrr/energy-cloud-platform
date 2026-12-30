@@ -1,0 +1,9 @@
+*
+!src
+!tests
+!EnergyCloud.slnx
+!.editorconfig
+!global.json
+!Directory.*.props
+**/bin
+**/obj
