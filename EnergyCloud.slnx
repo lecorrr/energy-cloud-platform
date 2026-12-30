@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Api/Api.csproj" />
+    <Project Path="src/Notifier/Notifier.csproj" />
     <Project Path="src/Common/Common.csproj" />
     <Project Path="src/Schema/Schema.csproj" />
   </Folder>

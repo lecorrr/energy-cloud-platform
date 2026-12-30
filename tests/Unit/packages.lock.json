@@ -202,6 +202,12 @@
           "Npgsql": "[10.0.4, )"
         }
       },
+      "EnergyCloud.Notifier": {
+        "type": "Project",
+        "dependencies": {
+          "EnergyCloud.Common": "[0.1.0, )"
+        }
+      },
       "Microsoft.AspNetCore.Authentication.JwtBearer": {
         "type": "CentralTransitive",
         "requested": "[10.0.16, )",
