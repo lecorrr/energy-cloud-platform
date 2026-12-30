@@ -24,6 +24,11 @@ spec:
     type: LeastRequest
     # An instance that has just started is slow for its first requests, so it gets fewer of them.
     slowStart: { window: 10s }
+  # When everybody comes at once, most of them have to be refused, and here that costs almost nothing. An instance that
+  # has to refuse thousands of requests a second has no time left to answer any. Two gateways, half of an instance each.
+  circuitBreaker:
+    perEndpoint: { maxConnections: {{ div .Values.api.requestsAtOnce 2 }} }
+    maxPendingRequests: 100
   # Kubernetes needs 50 seconds to notice that a machine is gone. Until then half of the requests would go nowhere.
   timeout: { tcp: { connectTimeout: 1s } }
   healthCheck:

@@ -6,6 +6,8 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "1"
 spec:
+  # Otherwise one thread for each processor of the machine, and each of them with connections of its own.
+  concurrency: {{ .Values.envoy.threads }}
   provider:
     type: Kubernetes
     kubernetes:
