@@ -5,7 +5,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "2"
 spec:
-  replicas: {{ .Values.api.replicas }}
+  # The number of replicas belongs to the autoscaler.
   selector: { matchLabels: { app: api } }
   strategy: { rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
   template:

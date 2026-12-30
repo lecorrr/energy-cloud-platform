@@ -2,7 +2,7 @@
 images: {}
 
 api:
-  replicas: 2
+  replicas: { min: 2, max: 8 }
   requestsAtOnce: 100
   # Request and limit are equal, so every instance can do the same, wherever it runs. The pace below counts on that.
   cpu: 250m
