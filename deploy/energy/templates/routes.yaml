@@ -24,6 +24,19 @@ spec:
     type: LeastRequest
     # An instance that has just started is slow for its first requests, so it gets fewer of them.
     slowStart: { window: 10s }
+  # Kubernetes needs 50 seconds to notice that a machine is gone. Until then half of the requests would go nowhere.
+  timeout: { tcp: { connectTimeout: 1s } }
+  healthCheck:
+    active:
+      type: HTTP
+      # Without a name the gateway asks for the host "*", which every instance refuses.
+      http: { path: /health/ready, hostname: api }
+      interval: 2s
+      timeout: 2s
+      unhealthyThreshold: 2
+      healthyThreshold: 1
+    # With so few left it is more likely that the check is wrong, and everybody gets requests again.
+    panicThreshold: 20
   retry:
     # Every request here can be sent twice without harm, so one that an instance took to its grave goes to another. A
     # refusal is not retried: the instances that refuse have too much to do already.
