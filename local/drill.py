@@ -1,10 +1,11 @@
 """The same evening, while things break: how long do the customers notice it, and is anything lost?"""
 
+import contextlib
 import sys
 import threading
 import time
 import traceback
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 
 import evening
 import lab
@@ -73,11 +74,12 @@ class Drill(threading.Thread):
         )
 
     def lose_a_machine(self) -> None:
-        """The one that hurts most: with the sender on it."""
+        """The one that hurts most: with the sender on it, and while the database answers it."""
         machine = sender().machine
         before = lab.Report.now()
-        switch_off(machine)
         try:
+            with the_sender_waiting_for_an_answer():
+                switch_off(machine)
             goes_on, last_refusal = wait_until_calm(before)
             again = (lab.Report.now() - before).refused()
             self.note(
@@ -100,6 +102,18 @@ class Drill(threading.Thread):
     def note(self, what: str, result: str) -> None:
         self.results.append((what, result))
         print(f"        {what}: {result}.", flush=True)
+
+
+@contextlib.contextmanager
+def the_sender_waiting_for_an_answer() -> Iterator[None]:
+    """
+    The database gives it when this ends, and by then nobody is there to take it. To Linux that is not the same as a
+    connection on which nobody says anything, see docs/postmortems/08-the-answer-that-nobody-took.md.
+    """
+    waits = "select 1 from pg_stat_activity where usename = 'notifier' and wait_event_type = 'Lock'"
+    with lab.locked("phones"):
+        wait("the sender asks for the next phones", lambda: bool(lab.rows(waits)))
+        yield
 
 
 def switch_off(machine: str) -> None:

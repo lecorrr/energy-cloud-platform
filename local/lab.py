@@ -1,17 +1,22 @@
 """What the scripts here share: the outside world, the cluster and the database, and what the customers noticed."""
 
+import contextlib
 import json
 import re
 import subprocess
 import urllib.error
 import urllib.request
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from typing import Any
 
 OUTSIDE = "http://127.0.0.1:8623"
 SYSTEM_NODE = "energy-cloud-system-1"
+PSQL = (
+    *("exec", "--stdin", "--namespace=energy", "service/energy-db-rw", "--container=postgres", "--"),
+    *("psql", "--dbname=energy", "--quiet", "--no-align", "--tuples-only", "--set=ON_ERROR_STOP=1"),
+)
 
 
 class Problem(SystemExit):
@@ -65,9 +70,16 @@ def refusal(resource: object) -> str:
 
 def rows(sql: str) -> list[list[str]]:
     """What the primary database answers."""
-    psql = ("psql", "--dbname=energy", "--no-align", "--tuples-only", "--set=ON_ERROR_STOP=1", f"--command={sql}")
-    answer = kube("exec", "--namespace=energy", "service/energy-db-rw", "--container=postgres", "--", *psql)
-    return [line.split("|") for line in answer.splitlines()]
+    return [line.split("|") for line in kube(*PSQL, f"--command={sql}").splitlines()]
+
+
+@contextlib.contextmanager
+def locked(table: str) -> Iterator[None]:
+    """Whoever wants to use the table waits until this ends, or until this program does."""
+    command = ("docker", "exec", "--interactive", SYSTEM_NODE, "kubectl", *PSQL)
+    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True) as session:
+        print(f"begin; lock table {table};", file=session.stdin, flush=True)
+        yield
 
 
 @dataclass(frozen=True)

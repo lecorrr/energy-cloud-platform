@@ -20,11 +20,13 @@ spec:
       shared_buffers: 128MB
       max_connections: "150"
       log_min_duration_statement: 500ms
-      # The notifier's turn to send belongs to its connection. When a whole machine disappears nobody closes that, and
-      # without these three the database would keep the turn for the dead one for two hours.
+      # The notifier's turn to send belongs to its connection. When a whole machine disappears nobody closes that. The
+      # first three end it after 15 seconds of silence instead of two hours, and the last one when the machine leaves
+      # an answer on its way without a receipt, which Linux would send again for a quarter of an hour.
       tcp_keepalives_idle: "5"
       tcp_keepalives_interval: "5"
       tcp_keepalives_count: "2"
+      tcp_user_timeout: 15s
   # Our services keep their connections, so waiting for them to leave would only make a restart longer.
   smartShutdownTimeout: 1
   storage: { size: {{ .Values.database.size }}, storageClass: {{ .Values.database.storageClass }} }

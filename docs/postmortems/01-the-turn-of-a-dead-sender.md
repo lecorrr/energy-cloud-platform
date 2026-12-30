@@ -15,5 +15,6 @@ connection for a sign of life after two hours.
 ## What has changed
 
 - The database asks after 5 quiet seconds and gives up after two more tries, so a dead machine loses its turn after 15.
+  That was only half of it, see [08](08-the-answer-that-nobody-took.md).
 - The drill pulls the network cable of the machine before it switches it off. Killing a container alone still lets its
   system say goodbye, and hides exactly this.
