@@ -9,3 +9,4 @@ applications:
   gateway: { wave: 1, namespace: envoy-gateway-system, path: deploy/platform/gateway }
   keda: { wave: 1, namespace: keda, path: deploy/platform/keda }
   cloudnative-pg: { wave: 1, namespace: cnpg-system, path: deploy/platform/cloudnative-pg }
+  energy: { wave: 2, namespace: energy, path: deploy/energy, project: energy, values: [energy, deployment] }

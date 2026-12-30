@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notifier
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  # Only one sends. The other one waits for its turn, which comes when the first is gone.
+  replicas: {{ .Values.notifier.replicas }}
+  selector: { matchLabels: { app: notifier } }
+  strategy: { rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  template:
+    metadata:
+      labels: { app: notifier }
+    spec:
+      {{- include "energy.podSecurity" . | nindent 6 }}
+      {{- include "energy.onAppsPool" "notifier" | nindent 6 }}
+      containers:
+        - name: notifier
+          image: {{ include "energy.image" (dict "images" .Values.images "name" "notifier") }}
+          {{- include "energy.containerSecurity" . | nindent 10 }}
+          ports: [{ name: http, containerPort: 8080 }]
+          env:
+            {{- include "energy.databaseEnv" "notifier" | nindent 12 }}
+            - { name: Pace__ApiPods, value: api.{{ .Release.Namespace }}.svc.cluster.local. }
+            - { name: Pace__RequestsPerSecondPerPod, value: {{ .Values.pace.requestsPerSecondPerPod | quote }} }
+            - { name: Pace__Share, value: {{ .Values.pace.share | quote }} }
+            - { name: Pace__Deadline, value: {{ .Values.pace.deadline | quote }} }
+            - { name: Push__Url, value: {{ .Values.push.url }} }
+            - { name: Push__Project, value: {{ .Values.push.project }} }
+          resources:
+            requests: { cpu: {{ .Values.notifier.cpu }}, memory: {{ .Values.notifier.memory }} }
+            limits: { memory: {{ .Values.notifier.memory }} }
+          startupProbe:
+            httpGet: { path: /health/ready, port: http }
+            periodSeconds: 1
+            failureThreshold: 120
+          readinessProbe:
+            httpGet: { path: /health/ready, port: http }
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: { path: /health/live, port: http }
+            timeoutSeconds: 5
+            failureThreshold: 6
+          volumeMounts: {{ include "energy.databaseCertificateMount" . | nindent 12 }}
+      volumes: {{ include "energy.databaseCertificateVolume" . | nindent 8 }}
+---
+# Only the autoscaler asks here.
+apiVersion: v1
+kind: Service
+metadata:
+  name: notifier
+spec:
+  selector: { app: notifier }
+  ports: [{ name: http, port: 8080 }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: notifier
+spec:
+  maxUnavailable: 1
+  selector: { matchLabels: { app: notifier } }

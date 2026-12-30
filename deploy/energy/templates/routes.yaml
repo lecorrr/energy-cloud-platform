@@ -1,0 +1,31 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: api
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  parentRefs: [{ name: public, namespace: envoy-gateway-system }]
+  rules:
+    # Nothing but the interface. The health of an instance is nobody's business outside.
+    - matches: [{ path: { type: PathPrefix, value: /v1/ } }]
+      backendRefs: [{ name: api, port: 8080 }]
+      timeouts: { request: 10s }
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: api
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  targetRefs: [{ group: gateway.networking.k8s.io, kind: HTTPRoute, name: api }]
+  loadBalancer:
+    type: LeastRequest
+    # An instance that has just started is slow for its first requests, so it gets fewer of them.
+    slowStart: { window: 10s }
+  retry:
+    # Every request here can be sent twice without harm, so one that an instance took to its grave goes to another. A
+    # refusal is not retried: the instances that refuse have too much to do already.
+    numRetries: 2
+    retryOn: { triggers: [connect-failure, refused-stream, reset] }

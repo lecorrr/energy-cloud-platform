@@ -1,0 +1,18 @@
+customerTokens:
+  issuer: https://login.vohnyk.example
+  audience: app
+
+# A tenth of the customers, and a tenth of the time to tell them. So the load in a second is the real one.
+pace:
+  deadline: "00:02:00"
+
+# The outside world of compose.yaml.
+push:
+  url: http://push.outside:8080
+  project: vohnyk
+
+database:
+  instances: 2
+  storageClass: local-path
+  size: 2Gi
+  memory: 384Mi

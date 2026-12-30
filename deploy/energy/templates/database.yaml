@@ -1,0 +1,32 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: energy-db
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  instances: {{ .Values.database.instances }}
+  imageName: {{ .Values.database.image }}
+  bootstrap:
+    initdb: { database: energy, owner: energy, secret: { name: db-owner } }
+  managed:
+    roles:
+      - { name: api, login: true, passwordSecret: { name: db-api } }
+      - { name: notifier, login: true, passwordSecret: { name: db-notifier } }
+  postgresql:
+    # A write is confirmed when two instances have it. With no second one left, writes wait instead of being lost.
+    synchronous: { method: any, number: 1, dataDurability: required }
+    parameters:
+      shared_buffers: 128MB
+      max_connections: "150"
+      log_min_duration_statement: 500ms
+  # Our services keep their connections, so waiting for them to leave would only make a restart longer.
+  smartShutdownTimeout: 1
+  storage: { size: {{ .Values.database.size }}, storageClass: {{ .Values.database.storageClass }} }
+  resources:
+    requests: { cpu: {{ .Values.database.cpu }}, memory: {{ .Values.database.memory }} }
+    limits: { memory: {{ .Values.database.memory }} }
+  affinity:
+    nodeSelector: { pool: data }
+    tolerations: [{ key: pool, value: data, effect: NoSchedule }]
+    topologyKey: kubernetes.io/hostname

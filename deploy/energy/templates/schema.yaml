@@ -1,0 +1,29 @@
+# Runs before the services of the same version start, and again with every deployment.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: schema
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  backoffLimit: 5
+  activeDeadlineSeconds: 900
+  template:
+    metadata:
+      labels: { app: schema }
+    spec:
+      {{- include "energy.podSecurity" . | nindent 6 }}
+      nodeSelector: { pool: apps }
+      restartPolicy: OnFailure
+      containers:
+        - name: schema
+          image: {{ include "energy.image" (dict "images" .Values.images "name" "schema") }}
+          {{- include "energy.containerSecurity" . | nindent 10 }}
+          env: {{ include "energy.databaseEnv" "owner" | nindent 12 }}
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+            limits: { memory: 192Mi }
+          volumeMounts: {{ include "energy.databaseCertificateMount" . | nindent 12 }}
+      volumes: {{ include "energy.databaseCertificateVolume" . | nindent 8 }}

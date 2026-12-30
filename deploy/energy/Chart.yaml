@@ -1,0 +1,4 @@
+apiVersion: v2
+name: energy
+description: What Vohnyk runs, the services and their database
+version: 0.1.0

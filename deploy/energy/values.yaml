@@ -1,0 +1,37 @@
+# By digest, written for each deployment: images.api, images.notifier, images.schema
+images: {}
+
+api:
+  replicas: 2
+  requestsAtOnce: 100
+  # Request and limit are equal, so every instance can do the same, wherever it runs. The pace below counts on that.
+  cpu: 250m
+  memory: 192Mi
+
+notifier:
+  replicas: 2
+  cpu: 200m
+  memory: 192Mi
+
+pace:
+  # What one instance of the API answers in a second with the CPU above.
+  requestsPerSecondPerPod: 400
+  share: 0.6
+  deadline: ""
+
+customerTokens:
+  issuer: ""
+  audience: ""
+
+push:
+  url: ""
+  project: ""
+
+database:
+  image: ghcr.io/cloudnative-pg/postgresql:18.7-minimal-trixie@sha256:f438b123b736732a3632dd6475336f28f5ba6f0ae947f0a857d554b03d4d980d
+  # One of them takes the writes and does not confirm any before a second one has it too.
+  instances: 3
+  storageClass: ""
+  size: ""
+  cpu: 500m
+  memory: 512Mi
