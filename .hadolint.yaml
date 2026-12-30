@@ -1,0 +1,5 @@
+ignored:
+  # Debian keeps only the newest version of a package, so a build with a fixed one stops working one day.
+  - DL3008
+  # The steps of a check are apart so that the one that fails has a name.
+  - DL3059

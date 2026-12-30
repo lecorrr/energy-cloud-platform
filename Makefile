@@ -2,7 +2,7 @@
 # Python 3. Nothing in here talks to a real cloud.
 
 .DEFAULT_GOAL := help
-.PHONY: help up demo compare drill fences capacity deploy check stop down purge
+.PHONY: help up demo compare drill fences capacity deploy check check-code check-configuration stop down purge
 
 help: ## Show this
 	@awk 'BEGIN { FS = ":.*## " } /^[a-z-]+:.*## / { printf "%-20s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -29,8 +29,14 @@ deploy: ## Build what is here now, committed or not, and roll it out through Git
 	local/deploy.sh
 	local/wait.sh
 
-check: ## Everything about the code: format, warnings, known weaknesses in packages, tests
-	ci/check.sh
+check: check-code check-configuration ## Everything that the pipeline checks before it starts a cluster
+	@echo "Everything is in order"
+
+check-code: ## The services: format, warnings, known weaknesses in packages, tests against a real PostgreSQL
+	ci/check.sh code
+
+check-configuration: ## Charts, scripts, Dockerfiles, the pipeline itself, and a search for secrets
+	ci/check.sh configuration
 
 stop: ## Stop everything and keep it. "make up" goes on where it was
 	docker compose stop

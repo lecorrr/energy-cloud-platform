@@ -1,0 +1,42 @@
+# Updates come as pull requests once a week and go through the same checks as any change. A release has to be a week old:
+# a poisoned one is usually caught within days.
+version: 2
+
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups:
+      packages: { update-types: [minor, patch] }
+
+  - package-ecosystem: docker
+    directories: [/, /ci/tools, /local/git]
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups:
+      images: { patterns: ["*"] }
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+
+  # It raises Chart.yaml. The chart itself is in this repository, so the check fails until somebody has downloaded it:
+  # helm dependency update deploy/platform/<name>
+  - package-ecosystem: helm
+    directories: [/deploy/platform/*]
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+
+  - package-ecosystem: pip
+    directory: /ci/tools
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups:
+      actions: { patterns: ["*"] }

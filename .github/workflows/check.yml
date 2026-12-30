@@ -1,0 +1,51 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: ${{ matrix.part }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      # Both to the end, even if one fails: who mends something wants to know everything at once.
+      fail-fast: false
+      matrix:
+        part: [code, configuration]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The search for secrets looks at every commit there ever was.
+          fetch-depth: 0
+      - run: ci/check.sh "$PART"
+        env:
+          PART: ${{ matrix.part }}
+
+  # The same commands that the README gives to a person, on a computer that has never seen this repository.
+  evening:
+    name: a cluster, an evening and a drill
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo sysctl fs.inotify.max_user_instances=1024
+      - run: sudo modprobe br_netfilter
+      - run: make up
+      - run: make fences
+      - run: make capacity
+      - run: make demo
+      - run: make drill
+      - run: make deploy
+      - name: What the cluster looks like now
+        if: failure()
+        run: ci/look.sh
