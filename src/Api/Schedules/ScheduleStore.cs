@@ -1,9 +1,12 @@
+using EnergyCloud.Common;
 using Npgsql;
 
 namespace EnergyCloud.Api.Schedules;
 
 internal interface IScheduleStore
 {
+    Task<ScheduleBoard> ReadCurrent(DateOnly from);
+
     Task<StoredSchedule> Add(string messageId, ScheduleMessage message, CancellationToken cancel);
 }
 
@@ -14,6 +17,43 @@ internal sealed record StoredSchedule(long Version, bool IsNew, bool IsCurrent);
 internal sealed class ScheduleStore(NpgsqlDataSource database) : IScheduleStore
 {
     private const long WritingSchedules = 1;
+
+    public async Task<ScheduleBoard> ReadCurrent(DateOnly from)
+    {
+        // One statement, so the newest version and the schedules are from the same moment.
+        await using var command = database.CreateCommand(
+            """
+            select newest.version, s.version, s.day, s.issued_at, o.queue, lower(o.period), upper(o.period)
+            from (select coalesce(max(version), 0) as version from schedules) newest
+            left join current_schedules s on s.day >= $1
+            left join outages o on o.version = s.version
+            order by s.day, o.queue, o.period
+            """);
+        command.Parameters.Add(new() { Value = from });
+
+        var newest = 0L;
+        var rows = new List<(long Version, DateOnly Day, DateTimeOffset IssuedAt, string? Queue, Outage Outage)>();
+        await using var reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            newest = reader.GetInt64(0);
+            if (await reader.IsDBNullAsync(1))
+            {
+                break;
+            }
+            var hasOutage = !await reader.IsDBNullAsync(4);
+            rows.Add((
+                reader.GetInt64(1),
+                reader.GetFieldValue<DateOnly>(2),
+                reader.GetFieldValue<DateTimeOffset>(3),
+                hasOutage ? reader.GetString(4) : null,
+                hasOutage ? new(reader.GetFieldValue<DateTimeOffset>(5), reader.GetFieldValue<DateTimeOffset>(6)) : default));
+        }
+        return new ScheduleBoard(newest, [.. rows
+            .GroupBy(row => (row.Day, row.Version, row.IssuedAt))
+            .Select(day => new DaySchedule(day.Key.Day, day.Key.Version, day.Key.IssuedAt,
+                day.Where(row => row.Queue is not null).ToLookup(row => row.Queue!, row => row.Outage)))]);
+    }
 
     public async Task<StoredSchedule> Add(string messageId, ScheduleMessage message, CancellationToken cancel)
     {

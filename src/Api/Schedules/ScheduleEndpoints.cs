@@ -24,12 +24,27 @@ internal static class ScheduleEndpoints
             WebhookSignature.ReadSecret(services.GetRequiredService<IOptions<GridOperatorOptions>>().Value.Secret),
             services.GetRequiredService<TimeProvider>()));
         builder.Services.AddSingleton<IScheduleStore, ScheduleStore>();
+        builder.Services.AddSingleton<ScheduleKeeper>();
+        builder.Services.AddHostedService(services => services.GetRequiredService<ScheduleKeeper>());
     }
 
     public static void MapSchedules(this IEndpointRouteBuilder routes)
     {
-        // The grid operator has no token. It signs what it sends.
+        routes.MapGet("/v1/outages/{queue}", Show).AllowAnonymous();
+        // Open to customers without a token, but not to anybody: the grid operator signs what it sends.
         routes.MapPost("/v1/schedules", Receive).AllowAnonymous().WithMetadata(new MaxBody(64 * 1024));
+    }
+
+    private static async Task<IResult> Show(
+        string queue, long? atLeast, ScheduleKeeper keeper, HttpContext context, CancellationToken cancel)
+    {
+        var board = await keeper.AtLeast(atLeast ?? 0, cancel);
+        if (board.Version < atLeast)
+        {
+            return Results.Problem($"There is no schedule version {atLeast}.", statusCode: StatusCodes.Status404NotFound);
+        }
+        context.Response.Headers.CacheControl = "no-store";
+        return board.TryAnswer(queue, out var answer) ? Results.Bytes(answer, "application/json") : Results.NotFound();
     }
 
     private static async Task<IResult> Receive(

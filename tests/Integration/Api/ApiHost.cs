@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging;
 namespace EnergyCloud.Integration.Api;
 
 /// <summary>The API as it runs in a cluster, with the key of the grid operator in the test's hands.</summary>
-internal sealed class ApiHost : WebApplicationFactory<ScheduleStore>
+internal sealed class ApiHost : WebApplicationFactory<ScheduleKeeper>
 {
     private static readonly byte[] _operatorSecret = RandomNumberGenerator.GetBytes(24);
 
