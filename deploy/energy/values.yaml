@@ -14,7 +14,8 @@ notifier:
   memory: 192Mi
 
 pace:
-  # What one instance of the API answers in a second with the CPU above.
+  # What one instance of the API answers in a second with the CPU above. "make capacity" finds more, but only when the
+  # instance has run for a while, and during a campaign most of them have just started.
   requestsPerSecondPerPod: 400
   share: 0.6
   deadline: ""

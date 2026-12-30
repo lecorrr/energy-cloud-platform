@@ -2,7 +2,7 @@
 # Python 3. Nothing in here talks to a real cloud.
 
 .DEFAULT_GOAL := help
-.PHONY: help up demo fences deploy check stop down purge
+.PHONY: help up demo fences capacity deploy check stop down purge
 
 help: ## Show this
 	@awk 'BEGIN { FS = ":.*## " } /^[a-z-]+:.*## / { printf "%-20s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -15,6 +15,9 @@ demo: ## One evening: the grid operator announces tomorrow's outages and everybo
 
 fences: ## Try from inside who can reach whom, and who runs where
 	python3 local/fences.py
+
+capacity: ## Measure how many requests one instance of the API answers in a second
+	python3 local/capacity.py
 
 deploy: ## Build what is here now, committed or not, and roll it out through Git and Argo CD
 	local/deploy.sh
