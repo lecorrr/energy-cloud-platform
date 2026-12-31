@@ -15,3 +15,12 @@ misconfigurations:
   - id: AWS-0178
     paths: [aws/cluster/network.tf]
     statement: The network lives for an hour, like the cluster.
+  - id: AZU-0040
+    paths: [azure/cluster/cluster.tf]
+    statement: The cluster lives for an hour. Its logs would outlive it and cost money, and nobody would read them.
+  - id: AZU-0065
+    paths: [azure/cluster/cluster.tf]
+    statement: Open to one address, that of whoever runs the evening. azure/cluster/tests keeps it that way.
+  - id: AZU-0076
+    paths: [azure/cluster/outside.tf]
+    statement: This machine plays the rest of the internet, and is driven over SSH from one address.

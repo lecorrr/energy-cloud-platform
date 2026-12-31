@@ -18,7 +18,7 @@ check_configuration() {
     docker run --rm --user "$(id -u):$(id -g)" --volume "$PWD:/work:ro" energy-cloud-tools ci/check-configuration.sh
 }
 
-# Terraform, without an account.
+# Terraform for both clouds, without an account in either of them.
 check_infrastructure() {
     docker build --quiet --tag energy-cloud-terraform --file ci/terraform/Dockerfile cloud > /dev/null
     docker run --rm --network none --user "$(id -u):$(id -g)" --volume "$PWD:/work:ro" energy-cloud-terraform \

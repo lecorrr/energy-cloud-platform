@@ -8,7 +8,7 @@ tar --create --exclude .terraform --directory cloud . | tar --extract --director
 cd /tmp/cloud
 
 terraform fmt -check -diff -recursive
-for directory in aws/account aws/cluster; do
+for directory in aws/account aws/cluster azure/cluster; do
     echo "cloud/$directory"
     terraform -chdir="$directory" init -backend=false -input=false -lockfile=readonly > /dev/null
     terraform -chdir="$directory" validate
@@ -16,4 +16,4 @@ for directory in aws/account aws/cluster; do
     tflint --chdir "$directory"
 done
 trivy config --quiet --skip-check-update --exit-code 1 --severity MEDIUM,HIGH,CRITICAL --ignorefile accepted.yaml .
-echo "The cloud is described without mistakes, and nothing in it is open that should not be"
+echo "Both clouds are described without mistakes, and nothing in them is open that should not be"

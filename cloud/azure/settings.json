@@ -1,0 +1,5 @@
+{
+  "region": "polandcentral",
+  "kubernetes": "1.37",
+  "machine_types": ["Standard_D2as_v6", "Standard_D2as_v5", "Standard_D2s_v5"]
+}
