@@ -7,7 +7,7 @@ export CLUSTER
 export PYTHONPATH := scripts
 
 .DEFAULT_GOAL := help
-.PHONY: help up demo compare drill fences capacity deploy stop down purge preflight \
+.PHONY: help up demo compare drill fences capacity deploy stop down purge preflight leftovers \
 	check check-code check-configuration check-infrastructure
 
 help: ## Show this
@@ -51,6 +51,9 @@ purge: ## Like "down", and delete the images that were built or downloaded for t
 
 preflight: ## Ask the cloud, for free, whether an evening would work there
 	python3 cloud/preflight.py
+
+leftovers: ## Look for anything that an evening has left over and that costs money
+	python3 cloud/leftovers.py
 
 ## Without any cluster
 
