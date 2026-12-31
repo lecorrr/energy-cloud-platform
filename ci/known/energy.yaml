@@ -1,0 +1,2 @@
+# What only a deployment knows, invented, so that the chart can be rendered without one.
+images: { api: api@sha256:0, notifier: notifier@sha256:0, schema: schema@sha256:0 }

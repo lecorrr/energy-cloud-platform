@@ -13,22 +13,20 @@ mypy --no-error-summary
 # Every application of every cluster, with the files that Argo CD would take.
 rendered=$(mktemp -d)
 render() {
-    local cluster=$1 name=$2 chart=$3
+    local file=$rendered/$1 name=$2 chart=$3
     shift 3
     # A chart that only brings another one along has nothing of ours to look at.
     [ ! -d "$chart/templates" ] || helm lint --quiet --strict "$chart" "$@"
-    helm template "$name" "$chart" "$@" > "$rendered/$cluster-$name.yaml"
+    helm template "$name" "$chart" "$@" > "$file"
 }
 for directory in deploy/clusters/*/; do
     cluster=$(basename "$directory")
-    render "$cluster" root deploy/root --values "$directory/root.yaml"
-    for chart in deploy/platform/*/; do
-        name=$(basename "$chart")
-        render "$cluster" "$name" "$chart" --values "$directory/$name.yaml"
-    done
-    # A deployment writes the digests of the images.
-    render "$cluster" energy deploy/energy --values "$directory/energy.yaml" \
-        --set images.api=api@sha256:0,images.notifier=notifier@sha256:0,images.schema=schema@sha256:0
+    render "$cluster-root.yaml" root deploy/root --values "$directory/root.yaml" --set-json 'known.energy={"images": {}}'
+    while read -r name chart; do
+        values=(--values "$directory/$name.yaml")
+        [ ! -f "ci/known/$name.yaml" ] || values+=(--values "ci/known/$name.yaml")
+        [ "$name" = root ] || render "$cluster-$name.yaml" "$name" "$chart" "${values[@]}"
+    done < <(awk '/^  name: / { name = $2 } /^    path: / { print name, $2 }' "$rendered/$cluster-root.yaml")
 done
 if grep --line-number --extended-regexp '[0-9]e\+[0-9]' "$rendered"/*-energy.yaml; then
     echo "Helm writes a large number like that. Put it through int in the template." >&2

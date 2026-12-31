@@ -51,5 +51,5 @@ topologySpreadConstraints:
 {{- end }}
 
 {{- define "energy.image" -}}
-{{ required (printf "images.%s is written by local/deploy.sh" .name) (get .images .name) }}
+{{ required (printf "images.%s comes with each deployment" .name) (get .images .name) }}
 {{- end }}

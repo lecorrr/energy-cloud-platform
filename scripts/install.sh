@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Argo CD for a cluster that has machines and nothing else. It installs the rest from Git. The argument is how many
-# customers there should be.
+# Argo CD for a cluster that has machines and nothing else. It installs the rest from Git. The first argument is how many
+# customers there should be. Everything after it goes to Helm, for what is not in Git.
 source "$(dirname "$0")/common.sh"
 
 customers=$1
+shift
 
 namespace() {
     cat << END
@@ -62,7 +63,7 @@ END
 say "Argo CD, which installs everything else from Git"
 # Also when it is there already: an Argo CD that does not start cannot repair itself.
 render argocd platform/argocd --namespace argocd --include-crds --values "clusters/$CLUSTER/argocd.yaml" | kube_apply
-render root root --values "clusters/$CLUSTER/root.yaml" \
+render root root --values "clusters/$CLUSTER/root.yaml" "$@" \
     --show-only templates/projects.yaml --show-only templates/root.yaml | kube_apply
 scripts/wait.sh
 

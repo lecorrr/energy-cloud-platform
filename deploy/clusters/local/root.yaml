@@ -1,2 +1,5 @@
 cluster: local
 repository: http://git.outside:8080/energy-cloud-platform.git
+applications:
+  # local/deploy.sh adds a file with the digests of the images to each commit.
+  energy: { values: [energy, deployment] }

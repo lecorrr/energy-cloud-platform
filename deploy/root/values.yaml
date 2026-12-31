@@ -3,10 +3,14 @@ cluster: ""
 repository: ""
 revision: main
 
+# Values that nobody knew before the cluster was made, so they are not in Git: known.<application>. In a cloud these are
+# the images and what Terraform has made.
+known: {}
+
 # In this order. The next wave begins when everything in the one before is healthy.
 applications:
   argocd: { wave: 0, namespace: argocd, path: deploy/platform/argocd }
   gateway: { wave: 1, namespace: envoy-gateway-system, path: deploy/platform/gateway }
   keda: { wave: 1, namespace: keda, path: deploy/platform/keda }
   cloudnative-pg: { wave: 1, namespace: cnpg-system, path: deploy/platform/cloudnative-pg }
-  energy: { wave: 2, namespace: energy, path: deploy/energy, project: energy, values: [energy, deployment] }
+  energy: { wave: 2, namespace: energy, path: deploy/energy, project: energy }

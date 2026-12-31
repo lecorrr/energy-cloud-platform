@@ -1,4 +1,4 @@
 {{- range $name, $application := .Values.applications }}
 ---
-{{ include "root.application" (dict "name" $name "application" $application "Values" $.Values) }}
+{{ include "root.application" (dict "name" $name "application" $application "known" (get $.Values.known $name) "Values" $.Values) }}
 {{- end }}

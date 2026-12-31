@@ -1,2 +1,5 @@
 {{- /* The one application that somebody has to install. It then installs the others, and itself. */ -}}
-{{ include "root.application" (dict "name" "root" "application" (dict "wave" 0 "namespace" "argocd" "path" "deploy/root") "Values" .Values) }}
+{{- $application := dict "wave" 0 "namespace" "argocd" "path" "deploy/root" -}}
+{{- /* It has to come to the same result as whoever has installed it, so it gets what they knew. */ -}}
+{{- $known := empty .Values.known | ternary dict (dict "revision" .Values.revision "known" .Values.known) -}}
+{{ include "root.application" (dict "name" "root" "application" $application "known" $known "Values" .Values) }}

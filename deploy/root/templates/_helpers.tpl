@@ -11,7 +11,7 @@ spec:
   project: {{ .application.project | default "platform" }}
   source:
     repoURL: {{ required "repository" .Values.repository }}
-    targetRevision: {{ .Values.revision }}
+    targetRevision: {{ .Values.revision | quote }}
     path: {{ .application.path }}
     helm:
       releaseName: {{ .name }}
@@ -19,6 +19,9 @@ spec:
         {{- range .application.values | default (list .name) }}
         - /deploy/clusters/{{ required "cluster" $.Values.cluster }}/{{ . }}.yaml
         {{- end }}
+      {{- with .known }}
+      valuesObject: {{ toYaml . | nindent 8 }}
+      {{- end }}
   destination:
     server: https://kubernetes.default.svc
     namespace: {{ .application.namespace }}
