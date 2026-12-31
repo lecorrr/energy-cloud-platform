@@ -14,5 +14,23 @@ token() { aws eks get-token --cluster-name "$name" --output json; }
 
 registry_login() { aws ecr get-login-password | docker login --username AWS --password-stdin "$1" > /dev/null; }
 
+# A place for the state of Terraform, and the one thing that other projects in this account may need as well.
+prepare_account() {
+    if ! aws s3api head-bucket --bucket "$bucket" > /dev/null 2>&1; then
+        aws s3api create-bucket --bucket "$bucket" \
+            --create-bucket-configuration "LocationConstraint=$region" > /dev/null
+    fi
+    aws s3api put-public-access-block --bucket "$bucket" --public-access-block-configuration \
+        BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+    aws s3api put-bucket-versioning --bucket "$bucket" --versioning-configuration Status=Enabled
+
+    local github=token.actions.githubusercontent.com
+    [[ $(aws iam list-open-id-connect-providers --output text) == *"/$github"* ]] ||
+        aws iam create-open-id-connect-provider --url "https://$github" --client-id-list sts.amazonaws.com > /dev/null
+}
+
 # Terraform puts a file beside its state while it works. Whoever is stopped in the middle leaves it there.
 break_the_lock() { aws s3 rm "s3://$bucket/cluster.tfstate.tflock" > /dev/null; }
+
+# What the pipeline signs in with. None of it is a key, but a public log does not have to show it either.
+pipeline_secrets() { echo "AWS_ROLE=$(terraform_in account output -raw evening_role)"; }

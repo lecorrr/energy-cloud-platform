@@ -8,7 +8,7 @@ export PYTHONPATH := scripts
 place := $(if $(filter local,$(CLUSTER)),local,cloud)
 
 .DEFAULT_GOAL := help
-.PHONY: help up demo compare drill fences capacity deploy stop down purge preflight cost leftovers \
+.PHONY: help up demo compare drill fences capacity deploy stop down purge preflight account cost leftovers \
 	check check-code check-configuration check-infrastructure
 
 help: ## Show this
@@ -54,6 +54,9 @@ purge: ## Like "down", and delete the images that were built or downloaded for t
 
 preflight: ## Ask the cloud, for free, whether an evening would work there
 	python3 cloud/preflight.py
+
+account: ## Once: a place for the state of Terraform, an alarm about money, and a role for the pipeline. All of it is free
+	cloud/account.sh
 
 cost: ## What the evening that is running has cost until now
 	python3 cloud/cost.py
