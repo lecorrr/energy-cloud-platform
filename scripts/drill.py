@@ -11,13 +11,16 @@ import evening
 import lab
 
 LONGEST_SECONDS = 180
+# In a cloud a new one has to be made first.
+LONGEST_SECONDS_FOR_A_MACHINE = 600
 CALM_SECONDS = 12
 # Whoever sends writes down how far it is after each batch of at most 500 phones. If it cannot, the next one tells the
 # same phones again rather than leaving them out. Here that can happen three times: the sender dies, the database does,
 # and then the machine with the next sender.
 MOST_TOLD_TWICE = 3 * 500
+# The machines of our services in the lab are containers with fixed addresses, see compose.yaml.
 NETWORK = "energy-cloud_default"
-MACHINES = {"apps-1": ("energy-cloud-apps-1-1", "10.187.20.11"), "apps-2": ("energy-cloud-apps-2-1", "10.187.20.12")}
+CONTAINERS = {"apps-1": ("energy-cloud-apps-1-1", "10.187.20.11"), "apps-2": ("energy-cloud-apps-2-1", "10.187.20.12")}
 
 
 class Drill(threading.Thread):
@@ -75,11 +78,11 @@ class Drill(threading.Thread):
 
     def lose_a_machine(self) -> None:
         """The one that hurts most: with the sender on it, and while the database answers it."""
-        machine = sender().machine
-        before = lab.Report.now()
-        try:
+        the_switch_of = in_the_lab if lab.CLUSTER == "local" else in_a_cloud
+        with the_switch_of(sender().machine) as switch_off:
+            before = lab.Report.now()
             with the_sender_waiting_for_an_answer():
-                switch_off(machine)
+                switch_off()
             goes_on, last_refusal = wait_until_calm(before)
             again = (lab.Report.now() - before).refused()
             self.note(
@@ -87,9 +90,11 @@ class Drill(threading.Thread):
                 f"another notifier goes on after {goes_on:.0f} s, {again} requests had to be sent again,"
                 f" the last one after {last_refusal:.0f} s",
             )
-        finally:
-            switch_on(machine)
-        wait("the notifiers are on two machines again", lambda: len(machines("notifier")) == 2)
+        wait(
+            "the notifiers are on two machines again",
+            lambda: len(machines("notifier")) == 2,
+            LONGEST_SECONDS_FOR_A_MACHINE,
+        )
 
     def change_the_cluster_by_hand(self) -> None:
         lab.kube("delete", "networkpolicy", "nobody-by-default", "--namespace=energy")
@@ -116,15 +121,63 @@ def the_sender_waiting_for_an_answer() -> Iterator[None]:
         yield
 
 
-def switch_off(machine: str) -> None:
-    container, _ = MACHINES[machine]
-    # First the cable. A process that is only killed still says goodbye to everybody it had a connection with.
-    lab.run("docker", "network", "disconnect", "--force", NETWORK, container)
-    lab.run("docker", "kill", container)
+@contextlib.contextmanager
+def in_the_lab(machine: str) -> Iterator[Callable[[], None]]:
+    container, _ = CONTAINERS[machine]
+
+    def switch_off() -> None:
+        # First the cable. A process that is only killed still says goodbye to everybody it had a connection with.
+        lab.run("docker", "network", "disconnect", "--force", NETWORK, container)
+        lab.run("docker", "kill", container)
+
+    try:
+        yield switch_off
+    finally:
+        switch_on(machine)
+
+
+@contextlib.contextmanager
+def in_a_cloud(machine: str) -> Iterator[Callable[[], None]]:
+    """
+    Nobody can reach for the switch there. A pod takes the machine's network away instead, first the cards and then all
+    the rest, and for everybody else that is the same. It never comes back: Karpenter makes a new machine.
+    """
+    cut = "for path in /sys/class/net/*/device /sys/class/net/*; do ip link set $(echo $path | cut -d/ -f5) down; done"
+    cable = {
+        "apiVersion": "v1",
+        "kind": "Pod",
+        "metadata": {"name": "cable", "namespace": "default"},
+        "spec": {
+            "nodeName": machine,
+            "hostNetwork": True,
+            "restartPolicy": "Never",
+            "tolerations": [{"operator": "Exists"}],
+            "containers": [
+                {
+                    "name": "cable",
+                    "image": lab.BUSYBOX,
+                    # The second is for the answer to whoever has said "now".
+                    "command": ["sh", "-c", f"until [ -e /now ]; do sleep 0.1; done; sleep 1; {cut}"],
+                    "securityContext": {"privileged": True},
+                }
+            ],
+        },
+    }
+
+    def switch_off() -> None:
+        lab.kube("exec", "cable", "--namespace=default", "--", "touch", "/now")
+        time.sleep(2)
+
+    lab.apply(cable)
+    try:
+        lab.kube("wait", "--for=condition=Ready", "pod/cable", "--namespace=default", "--timeout=120s")
+        yield switch_off
+    finally:
+        lab.kube("delete", "pod/cable", "--namespace=default", "--grace-period=0", "--force", "--wait=false")
 
 
 def switch_on(machine: str) -> None:
-    container, address = MACHINES[machine]
+    container, address = CONTAINERS[machine]
     if NETWORK not in lab.run("docker", "inspect", "--format={{json .NetworkSettings.Networks}}", container):
         lab.run(
             "docker",
@@ -216,6 +269,6 @@ if __name__ == "__main__":
         main()
     except KeyboardInterrupt:
         # Whatever was interrupted, both machines run afterwards.
-        for name in MACHINES:
+        for name in CONTAINERS if lab.CLUSTER == "local" else ():
             switch_on(name)
         sys.exit(130)

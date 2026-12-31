@@ -3,6 +3,7 @@
 import json
 import sys
 import time
+import urllib.parse
 import uuid
 from typing import Any
 
@@ -19,12 +20,11 @@ SOURCES = {
 }
 OUR_PORTS = {"api": 8080, "notifier": 8080, "database": 5432}
 ELSEWHERE = {
-    "push service": "push.outside 8080",
     "cluster": "kubernetes.default 443",
     "argocd": "argocd-server.argocd 80",
     "internet": "1.1.1.1 443",
 }
-TARGETS = (*OUR_PORTS, *ELSEWHERE)
+TARGETS = (*OUR_PORTS, "push service", *ELSEWHERE)
 MAY = {
     "api": {"database"},
     "notifier": {"api", "database", "push service"},
@@ -45,8 +45,9 @@ def reach() -> bool:
     """A container without any rights joins a running pod and knocks at every door from there."""
     pods = {source: pods_of(source) for source in SOURCES}
     container = f"fences-{uuid.uuid4().hex[:8]}"
+    push_service = where_the_messages_go()
     for source, (namespace, _) in SOURCES.items():
-        doors = dict(ELSEWHERE)
+        doors = {**ELSEWHERE, "push service": push_service}
         for target, port in OUR_PORTS.items():
             # A pod always reaches itself, so another one of its kind is the question.
             others = [pod.address for pod in pods[target] if pod.name != pods[source][0].name]
@@ -79,6 +80,12 @@ def reach() -> bool:
             cells.append(("yes" if target in reached else "no") + ("" if as_promised else " (BAD)"))
         print(f"  {source:<12}" + "".join(f"{cell:>14}" for cell in cells))
     return fine
+
+
+def where_the_messages_go() -> str:
+    path = 'jsonpath={.spec.template.spec.containers[0].env[?(@.name=="Push__Url")].value}'
+    url = urllib.parse.urlsplit(lab.kube("get", "deployment/notifier", "--namespace=energy", f"--output={path}"))
+    return f"{url.hostname} {url.port}"
 
 
 def pods_of(source: str) -> list[lab.Pod]:
@@ -120,28 +127,31 @@ def machines() -> bool:
         node["metadata"]["name"]: node["metadata"]["labels"]["pool"]
         for node in json.loads(lab.kube("get", "nodes", "--output=json"))["items"]
     }
-    pods = json.loads(
+    running = json.loads(
         lab.kube("get", "pods", "--all-namespaces", "--field-selector=status.phase=Running", "--output=json")
-    )
+    )["items"]
+    pods = [pod for pod in running if not on_every_machine(pod)]
     wrong = [
         f"{pod['metadata']['namespace']}/{pod['metadata']['name']} runs on {pod['spec']['nodeName']}"
-        for pod in pods["items"]
+        for pod in pods
         if pools[pod["spec"]["nodeName"]] != pool_of(pod)
     ]
-    print(f"\n  {len(pods['items']) - len(wrong)} of {len(pods['items'])} pods are on the machines they belong to")
+    print(f"\n  {len(pods) - len(wrong)} of {len(pods)} pods are on the machines they belong to")
     for line in wrong:
         print(f"  BAD: {line}")
     return not wrong
+
+
+def on_every_machine(pod: Any) -> bool:
+    return any(owner["kind"] == "DaemonSet" for owner in pod["metadata"].get("ownerReferences", []))
 
 
 def pool_of(pod: Any) -> str:
     labels, namespace = pod["metadata"]["labels"], pod["metadata"]["namespace"]
     if namespace == "energy":
         return "data" if "cnpg.io/cluster" in labels else "apps"
-    comes_from_outside = (
-        "svccontroller.k3s.cattle.io/svcname" in labels or labels.get("app.kubernetes.io/name") == "envoy"
-    )
-    return "apps" if comes_from_outside else "system"
+    # Requests from outside arrive at the Envoy of our gateway, and that grows and shrinks with our services.
+    return "apps" if labels.get("app.kubernetes.io/name") == "envoy" else "system"
 
 
 def intruders() -> bool:

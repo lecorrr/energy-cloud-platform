@@ -93,18 +93,24 @@ seconds, and the campaign went on where it had stopped.
 
 ## What it does not show
 
-- **The loss of the machine with the database.** There is only one, with both instances on it. A cluster in a cloud has
-  one in every zone, from version 0.2 on.
+- **The loss of the machine with the database.** In the lab there is only one, with both instances on it. A cloud has
+  one in every zone, but the drill does not break it there either.
 - **The loss of the machine `system`.** The platform goes on as it is, but nothing scales, nothing is replaced and the
-  database does not change its primary, because all of that needs the Kubernetes API. Here it has one instance. The
-  clouds run three.
+  database does not change its primary, because all of that needs the Kubernetes API. In the lab that has one instance.
+  The clouds run it themselves, several times.
 - **Two machines, one after the other.** When the first one is back, the API stays on the second until the autoscaler
   spreads it again in the next evening. If the second goes before that, nobody gets an answer for 80 seconds.
 - **The loss of everything.** That is version 0.6.
 
+## In a cloud
+
+`make drill CLUSTER=aws` breaks the same five things, but nobody can pull a cable there. A pod takes the network of its
+own machine away instead, which for everybody else is the same. That machine never comes back. Karpenter starts another
+one for the pods that were on it.
+
 ## By hand
 
-While `make demo` runs, in another terminal:
+While `make demo` runs in the lab, in another terminal:
 
 ```bash
 docker compose exec system kubectl get pods --namespace energy --output wide --watch

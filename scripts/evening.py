@@ -13,7 +13,9 @@ VISITS_PER_SECOND = 100
 READINGS_PER_SECOND = 5
 TICK_SECONDS = 5
 CALM_TICKS = 2
-LONGEST_TICKS = 180
+# Even at this pace, and with everything that a drill breaks, an evening comes to its end.
+LEAST_TOLD_PER_SECOND = 500
+LONGEST_SECONDS_FOR_THE_REST = 900
 LONGEST_SECONDS_TO_REST = 420
 # Not 1, with which Python ends when something is wrong with the script itself. compare.sh tells them apart.
 PROMISE_BROKEN = 3
@@ -48,8 +50,9 @@ def play(not_over: Callable[[], bool] = lambda: False) -> Evening:
     started = time.monotonic()
     version = most_pods = visits = 0
 
+    longest_ticks = (LONGEST_SECONDS_FOR_THE_REST + phones // LEAST_TOLD_PER_SECOND) // TICK_SECONDS
     print("  time  instances    told  opened  requests/s  p95 ms  tried again")
-    for tick in range(LONGEST_TICKS):
+    for tick in range(longest_ticks):
         if tick == CALM_TICKS:
             version = lab.ask("POST", "/schedules", {"day": f"{tomorrow}"})["version"]
             print(f"        The grid operator announces when there is no power on {tomorrow:%-d %B}.")
@@ -75,7 +78,7 @@ def play(not_over: Callable[[], bool] = lambda: False) -> Evening:
                 f"select told, extract(epoch from finished_at - started_at) from campaigns where version = {version}"
             )[0]
             return Evening(phones, version, int(told), float(seconds), most_pods, report - before)
-    raise lab.Problem(f"The evening is not over after {LONGEST_TICKS * TICK_SECONDS} seconds")
+    raise lab.Problem(f"The evening is not over after {longest_ticks * TICK_SECONDS} seconds")
 
 
 def wait_for_rest() -> None:
