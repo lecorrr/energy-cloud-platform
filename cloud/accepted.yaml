@@ -1,0 +1,17 @@
+# What the scanner finds here, and why it stays. Everything else that it finds stops the pipeline.
+misconfigurations:
+  - id: AWS-0038
+    paths: [aws/cluster/cluster.tf]
+    statement: The cluster lives for an hour. Its logs would outlive it and cost money, and nobody would read them.
+  - id: AWS-0039
+    paths: [aws/cluster/cluster.tf]
+    statement: Out of date. Since Kubernetes 1.28 EKS encrypts everything it stores, with a key that costs nothing.
+  - id: AWS-0040
+    paths: [aws/cluster/cluster.tf]
+    statement: Open to one address, that of whoever runs the evening. aws/cluster/tests keeps it that way.
+  - id: AWS-0104
+    paths: [aws/cluster/outside.tf]
+    statement: This machine plays the rest of the internet. It has no rights in the account and nothing worth sending out.
+  - id: AWS-0178
+    paths: [aws/cluster/network.tf]
+    statement: The network lives for an hour, like the cluster.

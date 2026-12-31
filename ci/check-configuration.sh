@@ -4,7 +4,7 @@ set -euo pipefail
 
 scripts=(ci/*.sh scripts/*.sh scripts/kubectl local/*.sh local/git/*.sh)
 shellcheck "${scripts[@]}"
-hadolint Dockerfile ci/tools/Dockerfile local/git/Dockerfile
+hadolint Dockerfile ci/tools/Dockerfile ci/terraform/Dockerfile local/git/Dockerfile
 actionlint
 ruff check --quiet
 ruff format --quiet --diff

@@ -2,7 +2,7 @@
 # Checks the repository, or one part of it. GitHub and make both come here, so they check the same. All it needs is
 # Docker, and it leaves nothing behind in the working tree.
 #
-#   ci/check.sh [code|configuration]
+#   ci/check.sh [code|configuration|infrastructure]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -18,14 +18,22 @@ check_configuration() {
     docker run --rm --user "$(id -u):$(id -g)" --volume "$PWD:/work:ro" energy-cloud-tools ci/check-configuration.sh
 }
 
+# Terraform, without an account.
+check_infrastructure() {
+    docker build --quiet --tag energy-cloud-terraform --file ci/terraform/Dockerfile cloud > /dev/null
+    docker run --rm --network none --user "$(id -u):$(id -g)" --volume "$PWD:/work:ro" energy-cloud-terraform \
+        ci/check-infrastructure.sh
+}
+
 case ${1:-all} in
     all)
         check_code
         check_configuration
+        check_infrastructure
         ;;
-    code | configuration) "check_$1" ;;
+    code | configuration | infrastructure) "check_$1" ;;
     *)
-        echo "Usage: ci/check.sh [code|configuration]" >&2
+        echo "Usage: ci/check.sh [code|configuration|infrastructure]" >&2
         exit 2
         ;;
 esac

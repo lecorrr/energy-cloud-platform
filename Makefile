@@ -2,7 +2,8 @@
 # Python 3. Nothing in here talks to a real cloud.
 
 .DEFAULT_GOAL := help
-.PHONY: help up demo compare drill fences capacity deploy check check-code check-configuration stop down purge
+.PHONY: help up demo compare drill fences capacity deploy stop down purge \
+	check check-code check-configuration check-infrastructure
 
 help: ## Show this
 	@awk 'BEGIN { FS = ":.*## " } /^[a-z-]+:.*## / { printf "%-20s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -29,7 +30,7 @@ deploy: ## Build what is here now, committed or not, and roll it out through Git
 	local/deploy.sh
 	scripts/wait.sh
 
-check: check-code check-configuration ## Everything that the pipeline checks before it starts a cluster
+check: check-code check-configuration check-infrastructure ## Everything that the pipeline checks before it starts a cluster
 	@echo "Everything is in order"
 
 check-code: ## The services: format, warnings, known weaknesses in packages, tests against a real PostgreSQL
@@ -37,6 +38,9 @@ check-code: ## The services: format, warnings, known weaknesses in packages, tes
 
 check-configuration: ## Charts, scripts, Dockerfiles, the pipeline itself, and a search for secrets
 	ci/check.sh configuration
+
+check-infrastructure: ## Terraform: format, validity, tests without an account, known weaknesses
+	ci/check.sh infrastructure
 
 stop: ## Stop everything and keep it. "make up" goes on where it was
 	docker compose stop
