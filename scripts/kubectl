@@ -2,9 +2,24 @@
 # kubectl for the cluster that CLUSTER names.
 case ${CLUSTER:=local} in
     local) exec docker exec --interactive energy-cloud-system-1 kubectl "$@" ;;
-    aws | azure) exec kubectl --kubeconfig "$(dirname "$0")/../.state/$CLUSTER/kubeconfig" "$@" ;;
+    aws | azure) kubectl=(kubectl --kubeconfig "$(dirname "$0")/../.state/$CLUSTER/kubeconfig") ;;
     *)
         echo "CLUSTER is $CLUSTER. There are local, aws and azure" >&2
         exit 2
         ;;
 esac
+
+# The API of such a cluster is far away and moves to larger machines while it grows, so a connection can fail without
+# anything being wrong. A question can be asked again, and an evening costs too much to end because of one.
+if [ "$1" = get ]; then
+    for pause in 1 2 4 8; do
+        { problem=$("${kubectl[@]}" "$@" 2>&1 >&3); } 3>&1
+        result=$?
+        if [ "$result" = 0 ] || [[ $problem != *"to the server"* ]]; then
+            [ -z "$problem" ] || echo "$problem" >&2
+            exit "$result"
+        fi
+        sleep "$pause"
+    done
+fi
+exec "${kubectl[@]}" "$@"

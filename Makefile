@@ -5,6 +5,7 @@
 CLUSTER ?= local
 export CLUSTER
 export PYTHONPATH := scripts
+place := $(if $(filter local,$(CLUSTER)),local,cloud)
 
 .DEFAULT_GOAL := help
 .PHONY: help up demo compare drill fences capacity deploy stop down purge preflight leftovers \
@@ -14,10 +15,10 @@ help: ## Show this
 	@awk 'BEGIN { FS = ":.*## " } /^## / { print "\n" substr($$0, 4) } \
 		/^[a-z-]+:.*## / { printf "  %-22s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
-## The lab, which is on this computer
+## Everywhere. In a cloud with CLUSTER=aws or CLUSTER=azure after it
 
-up: ## Start the whole platform here: four machines, Argo CD, the services, the grid operator and 60,000 phones
-	local/up.sh
+up: ## Start the whole platform: machines, Argo CD, the services, the grid operator and 60,000 phones
+	$(place)/up.sh
 
 demo: ## One evening: the grid operator announces tomorrow's outages and everybody hears about it
 	python3 scripts/evening.py
@@ -32,7 +33,9 @@ capacity: ## Measure how many requests one instance of the API answers in a seco
 	python3 scripts/capacity.py
 
 down: ## Stop everything and forget its data
-	local/down.sh
+	$(place)/down.sh
+
+## Only in the lab, which is on this computer
 
 deploy: ## Build what is here now, committed or not, and roll it out through Git and Argo CD
 	local/deploy.sh
@@ -47,7 +50,7 @@ stop: ## Stop everything and keep it. "make up" goes on where it was
 purge: ## Like "down", and delete the images that were built or downloaded for this. The disk is free again
 	local/purge.sh
 
-## Only in a cloud, with CLUSTER=aws or CLUSTER=azure after it
+## Only in a cloud, with CLUSTER=aws or CLUSTER=azure after it. "up" costs money from its start until "down" is through
 
 preflight: ## Ask the cloud, for free, whether an evening would work there
 	python3 cloud/preflight.py
