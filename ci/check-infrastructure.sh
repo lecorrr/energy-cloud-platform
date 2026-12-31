@@ -8,7 +8,7 @@ tar --create --exclude .terraform --directory cloud . | tar --extract --director
 cd /tmp/cloud
 
 terraform fmt -check -diff -recursive
-for directory in aws/account aws/cluster azure/cluster; do
+for directory in aws/account aws/cluster azure/account azure/cluster; do
     echo "cloud/$directory"
     terraform -chdir="$directory" init -backend=false -input=false -lockfile=readonly > /dev/null
     terraform -chdir="$directory" validate
