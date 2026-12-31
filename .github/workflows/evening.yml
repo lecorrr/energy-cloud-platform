@@ -1,0 +1,91 @@
+# One evening in a real cloud. Nothing starts this by itself: gh workflow run evening.yml --field cloud=aws
+# It costs about a dollar an hour from "make up" until "make down" is through, which takes about an hour.
+name: evening
+
+on:
+  workflow_dispatch:
+    inputs:
+      cloud:
+        description: In which cloud
+        type: choice
+        options: [aws, azure]
+        required: true
+      phones:
+        description: How many people get a message
+        type: choice
+        options: ["60000", "640000"]
+        default: "60000"
+
+permissions:
+  contents: read
+  id-token: write
+
+# The next one waits until everything of this one is gone.
+concurrency: evening-${{ inputs.cloud }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  evening:
+    name: an evening in ${{ inputs.cloud }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    environment: ${{ inputs.cloud }}
+    env: &cloud
+      CLUSTER: ${{ inputs.cloud }}
+      PHONES: ${{ inputs.phones }}
+      AWS_ROLE: ${{ secrets.AWS_ROLE }}
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/sign-in
+      # Each step has a limit of its own, so that there is always time left for the last one. A role is good for an hour.
+      - run: make up
+        timeout-minutes: 45
+      - uses: ./.github/actions/sign-in
+      - run: make fences | tee --append result.txt
+        timeout-minutes: 5
+      - run: make capacity | tee --append result.txt
+        timeout-minutes: 10
+      - run: make demo | tee --append result.txt
+        timeout-minutes: 30
+      - uses: ./.github/actions/sign-in
+      - run: make drill | tee --append result.txt
+        timeout-minutes: 30
+      - run: make cost | tee --append result.txt
+        timeout-minutes: 5
+      - name: What the cluster looks like now
+        if: failure()
+        run: ci/look.sh
+        timeout-minutes: 3
+      - name: Show the results on the page of this run
+        if: always()
+        run: if [ -f result.txt ]; then sed -e '1i ```' -e '$a ```' result.txt >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: ./.github/actions/sign-in
+        if: always()
+      - run: make down
+        if: always()
+        timeout-minutes: 40
+
+  # The computer above can disappear in the middle of all this, and then nothing on it cleans up any more.
+  nothing-left:
+    name: nothing is left over
+    needs: evening
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: ${{ inputs.cloud }}
+    env: *cloud
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/sign-in
+      - run: make down

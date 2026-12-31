@@ -1,0 +1,44 @@
+name: Sign in to a cloud
+description: >-
+  What a job needs for the cloud in CLUSTER. It shows a token of GitHub that says which repository and environment it
+  belongs to, and gets the role that cloud/account.sh has made for exactly those. No key is stored anywhere. The role is
+  good for an hour, so a longer job does this again.
+
+runs:
+  using: composite
+  steps:
+    # The one that has checked the files, see ci/check-infrastructure.sh.
+    - id: checked
+      shell: bash
+      run: sed -n 's/.*hashicorp\/terraform:\([0-9.]*\)@.*/terraform=\1/p' ci/terraform/Dockerfile >> "$GITHUB_OUTPUT"
+    - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+      with:
+        terraform_version: ${{ steps.checked.outputs.terraform }}
+        # It would mix lines of its own into the outputs that the scripts read.
+        terraform_wrapper: false
+
+    - if: env.CLUSTER == 'aws'
+      uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+      with:
+        role-to-assume: ${{ env.AWS_ROLE }}
+        # Only for this step. The scripts have theirs from cloud/aws/settings.json.
+        aws-region: eu-central-1
+        mask-aws-account-id: true
+
+    # For the scripts. Terraform reads the same variables and signs in by itself.
+    - if: env.CLUSTER == 'azure'
+      uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+      with:
+        client-id: ${{ env.ARM_CLIENT_ID }}
+        tenant-id: ${{ env.ARM_TENANT_ID }}
+        subscription-id: ${{ env.ARM_SUBSCRIPTION_ID }}
+
+    # GitHub's token is good for five minutes, and after them the Azure CLI gets nothing new for it. So it asks now for
+    # everything that the scripts will need: the registry, the state of Terraform, and Kubernetes. It remembers that.
+    - if: env.CLUSTER == 'azure'
+      shell: bash
+      run: |
+        for what in https://containerregistry.azure.net https://storage.azure.com 6dae42f8-4368-4678-94ff-3960e28e3630
+        do
+          az account get-access-token --resource "$what" --output none
+        done
