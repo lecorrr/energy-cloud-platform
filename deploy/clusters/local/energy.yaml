@@ -21,4 +21,4 @@ database:
   # There is only one machine for them.
   apart: { by: kubernetes.io/hostname, how: preferred }
 
-kubernetesApi: { cidr: 10.187.20.10/32, port: 6443 }
+kubernetesApi: { cidrs: [10.187.20.10/32], port: 6443 }

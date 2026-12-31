@@ -1,0 +1,6 @@
+# Azure adds an address to the load balancer that every cluster has, and asks each machine whether the gateway is there.
+service:
+  annotations:
+    # A machine that has disappeared gets nobody any more after ten seconds.
+    service.beta.kubernetes.io/azure-load-balancer-health-probe-interval: "5"
+    service.beta.kubernetes.io/azure-load-balancer-health-probe-num-of-probe: "2"

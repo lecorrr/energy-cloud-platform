@@ -10,6 +10,9 @@ spec:
     - to:
         - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }
           podSelector: { matchLabels: { k8s-app: kube-dns } }
+        {{- with .Values.dns.cidr }}
+        - ipBlock: { cidr: {{ . }} }
+        {{- end }}
       ports: [{ protocol: UDP, port: 53 }, { protocol: TCP, port: 53 }]
 ---
 apiVersion: networking.k8s.io/v1
@@ -79,5 +82,8 @@ spec:
   egress:
     - to: [{ podSelector: { matchLabels: { cnpg.io/cluster: energy-db } } }]
       ports: [{ port: 5432 }]
-    - to: [{ ipBlock: { cidr: {{ .Values.kubernetesApi.cidr }} } }]
+    - to:
+        {{- range .Values.kubernetesApi.cidrs }}
+        - ipBlock: { cidr: {{ . }} }
+        {{- end }}
       ports: [{ port: {{ .Values.kubernetesApi.port }} }]

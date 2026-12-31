@@ -1,0 +1,38 @@
+{{- range $name, $pool := .Values.pools }}
+---
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: {{ $name }}
+spec:
+  template:
+    metadata:
+      labels:
+        pool: {{ $name }}
+        {{- if $.Values.azure.enabled }}
+        kubernetes.azure.com/ebpf-dataplane: cilium
+        {{- end }}
+    spec:
+      {{- if $.Values.azure.enabled }}
+      nodeClassRef: { group: karpenter.azure.com, kind: AKSNodeClass, name: energy-cloud }
+      # Until the network of a new machine is up, nobody is let onto it.
+      startupTaints: [{ key: node.cilium.io/agent-not-ready, value: "true", effect: NoExecute }]
+      {{- else }}
+      nodeClassRef: { group: eks.amazonaws.com, kind: NodeClass, name: energy-cloud }
+      {{- end }}
+      {{- with $pool.taints }}
+      taints: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      requirements:
+        - { key: node.kubernetes.io/instance-type, operator: In, values: {{ required "types" $.Values.types | toJson }} }
+        # The cheaper ones can be taken away in the middle of a campaign.
+        - { key: karpenter.sh/capacity-type, operator: In, values: [on-demand] }
+      # Nobody mends a machine here. It is replaced after two weeks at the latest, and then has every update.
+      expireAfter: 336h
+      # A machine that does not answer cannot say goodbye to its pods either.
+      terminationGracePeriod: 5m
+  disruption:
+    consolidationPolicy: {{ if $pool.onlyWhenEmpty }}WhenEmpty{{ else }}WhenEmptyOrUnderutilized{{ end }}
+    consolidateAfter: 5m
+  limits: { cpu: {{ $pool.cpus }} }
+{{- end }}

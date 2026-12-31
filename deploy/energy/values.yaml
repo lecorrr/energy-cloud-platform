@@ -43,4 +43,7 @@ database:
   apart: { by: topology.kubernetes.io/zone, how: required }
 
 # The Kubernetes API, which the database instances ask who of them is the primary.
-kubernetesApi: { cidr: "", port: 443 }
+kubernetesApi: { cidrs: [], port: 443 }
+
+# Where names are looked up, if that is a service of the machine and not a pod.
+dns: { cidr: "" }

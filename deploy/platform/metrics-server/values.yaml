@@ -1,0 +1,4 @@
+metrics-server:
+  resources: { requests: { cpu: 50m, memory: 64Mi }, limits: { memory: 256Mi } }
+  nodeSelector: { pool: system }
+  tolerations: [{ key: CriticalAddonsOnly, operator: Exists }]

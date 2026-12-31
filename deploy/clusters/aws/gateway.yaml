@@ -1,0 +1,10 @@
+# Amazon makes a load balancer in all three zones, which sends everybody straight to a pod of the gateway.
+service:
+  loadBalancerClass: eks.amazonaws.com/nlb
+  annotations:
+    service.beta.kubernetes.io/aws-load-balancer-scheme: internet-facing
+    service.beta.kubernetes.io/aws-load-balancer-attributes: load_balancing.cross_zone.enabled=true
+    # A pod whose machine has disappeared gets nobody any more after ten seconds.
+    service.beta.kubernetes.io/aws-load-balancer-healthcheck-interval: "5"
+    service.beta.kubernetes.io/aws-load-balancer-healthcheck-unhealthy-threshold: "2"
+    service.beta.kubernetes.io/aws-load-balancer-additional-resource-tags: project=energy-cloud,lifetime=evening

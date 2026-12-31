@@ -1,0 +1,13 @@
+# cloud/up.sh adds the images, the pace, and what only Terraform knows: where the outside world and the Kubernetes API are.
+customerTokens:
+  issuer: https://login.vohnyk.example
+  audience: app
+
+push:
+  project: vohnyk
+  port: 8080
+
+# One instance in each zone, on disks of deploy/platform/machines.
+database:
+  storageClass: database
+  size: 8Gi

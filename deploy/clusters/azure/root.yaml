@@ -1,0 +1,4 @@
+cluster: azure
+repository: https://github.com/lecorrr/energy-cloud-platform.git
+applications:
+  machines: { wave: 0, namespace: kube-system, path: deploy/platform/machines }

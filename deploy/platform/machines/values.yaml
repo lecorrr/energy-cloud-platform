@@ -1,0 +1,21 @@
+# The three kinds of machines of ARCHITECTURE.md. Karpenter starts one when a pod finds no place, and Amazon and Microsoft
+# both run it for us. "cpus" is how many processors a pool can have at most, so this is also what it can cost at most.
+pools:
+  system:
+    taints: [{ key: CriticalAddonsOnly, value: "true", effect: NoSchedule }]
+    cpus: 4
+    onlyWhenEmpty: true
+  apps:
+    cpus: 8
+  data:
+    taints: [{ key: pool, value: data, effect: NoSchedule }]
+    cpus: 6
+    # A database is not moved to save a few cents.
+    onlyWhenEmpty: true
+
+# The kinds of machines, from Terraform.
+types: []
+
+# What only one of the clouds has to know. Each cluster fills in its own.
+aws: {}
+azure: {}

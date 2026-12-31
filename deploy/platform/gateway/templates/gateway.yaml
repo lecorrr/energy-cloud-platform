@@ -32,6 +32,9 @@ spec:
           resources: {{ toYaml .Values.envoy.resources | nindent 12 }}
       envoyPDB:
         maxUnavailable: 1
+      {{- with .Values.service }}
+      envoyService: {{ toYaml . | nindent 8 }}
+      {{- end }}
   telemetry:
     accessLog:
       # A line for each request would be the largest consumer of disk here, and nobody collects them yet.

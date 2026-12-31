@@ -1,0 +1,4 @@
+apiVersion: v2
+name: machines
+description: Which machines a cluster in a cloud may have, and the disks of its database
+version: 0.1.0

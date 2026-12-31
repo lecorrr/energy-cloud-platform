@@ -1,0 +1,3 @@
+# What only Terraform knows, invented, so that the chart can be rendered without a cluster.
+types: [small, large]
+aws: { role: machine, subnets: [subnet-1, subnet-2], securityGroup: sg-1 }

@@ -1,0 +1,24 @@
+{{- if .Values.azure.enabled }}
+apiVersion: karpenter.azure.com/v1beta1
+kind: AKSNodeClass
+metadata:
+  name: energy-cloud
+spec:
+  imageFamily: Ubuntu
+  osDiskSizeGB: 32
+  # Otherwise 250, and Azure reserves memory on the machine for each of them.
+  maxPods: 50
+  tags: { project: energy-cloud, lifetime: evening }
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: database
+provisioner: disk.csi.azure.com
+parameters:
+  skuName: StandardSSD_LRS
+  tags: project=energy-cloud,lifetime=evening
+# In the zone of the pod, so not before that is known.
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true
+{{- end }}

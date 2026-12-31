@@ -2,6 +2,8 @@
 hostname: api.vohnyk.example
 # Under which name the gateway shows the page of Argo CD, without encryption and to anybody. Without a name it does not.
 argocdHostname: ""
+# What the load balancer of a cloud has to know.
+service: {}
 
 envoy:
   replicas: 2
@@ -13,5 +15,10 @@ gateway-helm:
     envoyGateway:
       resources: { requests: { cpu: 50m, memory: 96Mi }, limits: { memory: 384Mi } }
     pod:
+      nodeSelector: { pool: system }
+      tolerations: [{ key: CriticalAddonsOnly, operator: Exists }]
+  # Makes the certificates for the way between the gateway and its Envoys, once.
+  certgen:
+    job:
       nodeSelector: { pool: system }
       tolerations: [{ key: CriticalAddonsOnly, operator: Exists }]

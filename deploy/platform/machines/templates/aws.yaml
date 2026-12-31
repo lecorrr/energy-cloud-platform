@@ -1,0 +1,40 @@
+{{- with .Values.aws }}
+{{- if .enabled }}
+apiVersion: eks.amazonaws.com/v1
+kind: NodeClass
+metadata:
+  name: energy-cloud
+spec:
+  role: {{ .role }}
+  subnetSelectorTerms:
+    {{- range .subnets }}
+    - id: {{ . }}
+    {{- end }}
+  securityGroupSelectorTerms: [{ id: {{ .securityGroup }} }]
+  ephemeralStorage: { size: 30Gi }
+  tags: { project: energy-cloud, lifetime: evening }
+---
+# Without this Amazon's network takes network policies and does nothing with them.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: amazon-vpc-cni
+  namespace: kube-system
+data:
+  enable-network-policy-controller: "true"
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: database
+provisioner: ebs.csi.eks.amazonaws.com
+parameters:
+  type: gp3
+  encrypted: "true"
+  tagSpecification_1: project=energy-cloud
+  tagSpecification_2: lifetime=evening
+# In the zone of the pod, so not before that is known.
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true
+{{- end }}
+{{- end }}
