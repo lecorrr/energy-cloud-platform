@@ -99,7 +99,7 @@ drill.
 |---|---|
 | Kubernetes 1.37 with node pools, taints, network policies and pod security | The four machines are containers on one computer |
 | The services, the database with its standby, the gateway, the autoscaler | The grid operator, and the push service: it has the address and the messages of Firebase, but always says yes |
-| Argo CD, a registry and a Git server, on every change | The phones: a program opens the app for 60,000 people. The app itself comes with 0.5 |
+| Argo CD, a registry and a Git server, on every change | The phones: a program opens the app for 60,000 people. Each phone would have a connection of its own, here ten requests share one. The app itself comes with 0.5 |
 | The signatures of the grid operator and the tokens of the customers | Whoever gives out the tokens. Keycloak does that from 0.4 on |
 
 ## Where it goes

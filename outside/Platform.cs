@@ -16,6 +16,11 @@ internal sealed class Platform(IOptions<OutsideOptions> options, Report report) 
 
     private sealed record Shown(ShownDay[] Days);
 
+    // A phone has a connection of its own and asks twice. This is a single program, which cannot make that many, so ten
+    // requests share one. Each ends at random, as phones come and go. With a fixed lifetime thousands would end at the
+    // same moment, and come back together. The next one looks up all addresses of the platform again.
+    private const int RequestsPerConnection = 10;
+
     private readonly JsonWebTokenHandler _tokens = new();
     private readonly SigningCredentials _key = new(new ECDsaSecurityKey(ReadKey(options.Value.TokenKey)), SecurityAlgorithms.EcdsaSha256);
     private readonly HttpClient _http = new(new SocketsHttpHandler
@@ -24,8 +29,8 @@ internal sealed class Platform(IOptions<OutsideOptions> options, Report report) 
         SslOptions = new() { CertificateChainPolicy = Trust(options.Value.PlatformAuthority) },
         // It would look for a name that only the two lines above know.
         UseProxy = false,
-        // A load balancer in front of the nodes would spread the connections. Here the client looks up both nodes again.
-        PooledConnectionLifetime = TimeSpan.FromSeconds(15),
+        // Whoever has put the phone away does not come back on the same connection.
+        PooledConnectionIdleTimeout = TimeSpan.FromSeconds(15),
         ConnectTimeout = TimeSpan.FromSeconds(2),
         // Phones have one each. This is a single program with a limited number of files, and .NET ends with the words
         // "Out of memory" when it has none left for a new thread. Whoever finds no free connection waits for one, and
@@ -65,6 +70,7 @@ internal sealed class Platform(IOptions<OutsideOptions> options, Report report) 
             try
             {
                 using var message = request();
+                message.Headers.ConnectionClose = Random.Shared.Next(RequestsPerConnection) == 0;
                 var response = await _http.SendAsync(message);
                 report.Answered(what, TimeProvider.System.GetElapsedTime(started), (int)response.StatusCode);
                 if ((int)response.StatusCode < 500)
