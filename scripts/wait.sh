@@ -2,20 +2,36 @@
 # Waits until Argo CD has made the cluster equal to the last deployment.
 source "$(dirname "$0")/common.sh"
 
-minutes=15
+minutes=20
 commit=$(cat "$state/deployed")
-applications=$(grep -c 'wave:' deploy/root/values.yaml)
-((applications += 1)) # root itself
+applications=$(render root root --values "clusters/$CLUSTER/root.yaml" | grep -c '^kind: Application$')
 
 compare_again() {
     kube annotate application --all --namespace argocd --overwrite argocd.argoproj.io/refresh=normal > /dev/null
 }
 
+# Until Argo CD has compared it with what it should be now, it still tells what it knew about the last deployment.
+fields="{range .items[*]}{.metadata.name}{'\t'}{.status.sync.status}{'\t'}{.status.health.status}{'\t'}"
+fields+="{.status.sync.revision}{'\t'}{.spec.source}{'\t'}{.status.sync.comparedTo.source}{'\t'}"
+fields+="{.operation.sync.revision}{'\t'}{.operation.sync.source}{'\n'}{end}"
+
+# Argo CD finishes what it has begun before it looks at anything newer. If a deployment does not work, its repair would
+# have to wait until it gives up.
+stop_what_is_outdated() {
+    local application
+    awk -F '\t' -v commit="$commit" '$7 && !($7 == commit && $8 == $5) { print $1 }' <<< "$1" |
+        while read -r application; do
+            kube patch application "$application" --namespace argocd --type merge \
+                --patch '{"status": {"operationState": {"phase": "Terminating"}}}' > /dev/null
+        done
+}
+
 compare_again
 before=""
 for ((left = minutes * 20; left > 0; left--)); do
-    states=$(kube get applications --namespace argocd --output jsonpath="{range .items[*]}{.metadata.name} {.status.sync.status} {.status.health.status} {.status.sync.revision}{'\n'}{end}")
-    waiting=$(awk -v commit="$commit" '!($2 == "Synced" && $3 == "Healthy" && $4 == commit) { print $1 }' <<< "$states")
+    states=$(kube get applications --namespace argocd --output jsonpath="$fields")
+    stop_what_is_outdated "$states"
+    waiting=$(awk -F '\t' -v commit="$commit" '!($2 == "Synced" && $3 == "Healthy" && $4 == commit && $5 == $6) { print $1 }' <<< "$states")
     if [ -z "$waiting" ] && [ "$(wc -l <<< "$states")" -eq "$applications" ]; then
         echo "     The cluster is equal to ${commit:0:8}"
         exit 0
@@ -27,7 +43,7 @@ for ((left = minutes * 20; left > 0; left--)); do
         printf '     Waiting for %s\n' "$(paste -sd ' ' <<< "${waiting:-the applications}")${broken:+, $broken}"
     before=$waiting$broken
     # Argo CD could not compare them, because a part of it was not there yet. By itself it tries again in a minute.
-    [[ $states != *" Unknown "* ]] || compare_again
+    [[ $states != *$'\tUnknown\t'* ]] || compare_again
     sleep 3
 done
 

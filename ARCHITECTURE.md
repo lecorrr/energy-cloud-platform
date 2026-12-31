@@ -108,6 +108,9 @@ update can be read before it happens.
 Our images are named by their digest. Those inside the charts of others still have a version only, until 0.3. The local
 registry and Git server are there so that a change can be tried without publishing it.
 
+Argo CD finishes what it has begun before it looks at anything newer. A deployment that never becomes healthy would keep
+its own repair out, so `scripts/wait.sh` stops whatever has been overtaken.
+
 ## When something fails
 
 | What fails | What happens |

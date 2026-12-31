@@ -18,7 +18,11 @@ argo-cd:
       timeout.reconciliation: 60s
       timeout.reconciliation.jitter: 10s
       # Without this an application of applications does not wait for the health of one wave before it begins the next.
+      # The root is one of its own applications, and must not wait for itself.
       resource.customizations.health.argoproj.io_Application: |
+        if obj.metadata.name == "root" then
+          return { status = "Healthy", message = "" }
+        end
         local health = { status = "Progressing", message = "" }
         if obj.status ~= nil and obj.status.health ~= nil then
           health.status = obj.status.health.status
