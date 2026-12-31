@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.0, not released yet
+
+The same platform in two clouds, for an evening at a time.
+
+- **Terraform for EKS and AKS**, from an empty account to a cluster with three pools of machines in three zones. What
+  stays between two evenings is free and applied by a person. What costs money comes and goes with the pipeline, which
+  cannot give a right to anybody.
+- **An evening in a cloud is one workflow:** a cluster from nothing, the evening, the drill, what it has cost, and
+  everything is taken away again, also when a step fails or the computer that runs it disappears. Every night a job
+  looks for what may be left.
+- **Argo CD installs the same commit in all three places.** What a cluster has of its own is in `deploy/clusters`.
+- HTTPS between the phones and the gateway. The simulated phones hang up one by one now. Before that, thousands of them
+  did it at the same moment every 15 seconds, which no crowd does, and came back together.
+- A deployment that never becomes healthy no longer keeps its own repair out.
+- The drill no longer ends with an error when it asks the database a question in the moment in which it has just killed
+  it.
+- `local` is only the lab now. `scripts` works with every cluster, and `outside` is the world around it. Passwords and
+  keys have moved as well, so `make down` comes before this version, and `make up` after it.
+
 ## 0.1.0
 
 The first version: one computer, and the whole path from the grid operator to the phone.
