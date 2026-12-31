@@ -1,24 +1,38 @@
 # Measurements
 
-All of it with version 0.1.0 on 29 December 2026, on a machine with 4 processors and 16 GB of memory. The four nodes of
-the cluster, the database, 60,000 phones and everybody who asks shared these four processors, so on a larger computer
-the platform is at least as fast. `make demo`, `make compare`, `make capacity` and `make drill` repeat every one of
+Version 0.1.0 on three computers. `make demo`, `make compare`, `make capacity` and `make drill` repeat every one of
 them.
+
+| | Processors | Memory | When |
+|---|---|---|---|
+| The pipeline, on a computer of GitHub | 4 | 16 GB | 31 December 2026, [this run][run] |
+| A desktop | 24 | 30 GB | 31 December 2026 |
+| The computer on which 0.1.0 was built | 4 | 16 GB | 29 and 30 December 2026 |
+
+The four nodes of the cluster, the database, 60,000 phones and everybody who asks share these processors. Unless it
+says otherwise, the numbers are those of the pipeline.
+
+[run]: https://github.com/lecorrr/energy-cloud-platform/actions/runs/52960948547
 
 ## One evening
 
-`make demo`, right after the first `make up`: 100 people a second open the app because they want to know, five a second
-send a meter reading, and after ten seconds the grid operator announces the outages of tomorrow. Everybody who gets the
-message opens the app, on average after 8 seconds. An opened app asks twice: for the outages and for the account.
+`make demo`: 100 people a second open the app because they want to know, five a second send a meter reading, and after
+ten seconds the grid operator announces the outages of tomorrow. Everybody who gets the message opens the app, on
+average after 8 seconds. An opened app asks twice: for the outages and for the account.
 
-| | |
-|---|---|
-| Told | 60,000 of 60,000 phones in 107 seconds |
-| Got no answer | 0 of 72,000 people |
-| Waited longest | 6.8 seconds, from opening the app to seeing everything |
-| Requests | 144,751, up to 1,579 a second. 95 of 100 took less than 62 ms, 99 of 100 less than 145 ms |
-| Sent again | 81, nearly all of them while the first instances were added |
-| Instances of the API | 2 before the announcement, 5 within 20 seconds after it, 6 at the end, 2 again three minutes after the last phone |
+| | The pipeline | The desktop |
+|---|---|---|
+| Told | 60,000 of 60,000 phones in 102 s | 60,000 of 60,000 in 104 s |
+| Got no answer | 0 of 71,500 people | 0 of 72,000 |
+| Waited longest, from opening the app to seeing everything | 5.7 s | 0.4 s |
+| Requests | 143,977, up to 1,848 a second | 144,671, up to 1,558 a second |
+| 95 of 100 took less than | 147 ms | 14 ms |
+| 99 of 100 | 537 ms | 58 ms |
+| Sent again | 330, all of them within five seconds, while two instances were starting | 0 |
+| Instances of the API | 2 before the announcement, 5 within 25 seconds after it, 8 at the end | up to 6 |
+
+Nobody is told sooner on a larger computer. The pace depends on the number of instances, and that on the size of the
+campaign. What a larger computer changes is how long the answers take.
 
 A new schedule is for a tenth of the customers here, and has a tenth of the time to reach them. With 640,000 phones and
 20 minutes the load in a second is the same, and lasts longer.
@@ -26,7 +40,8 @@ A new schedule is for a tenth of the customers here, and has a tenth of the time
 ## Everybody at once
 
 `make compare`: the same evening, but the messages leave as fast as they can, and the autoscaler sees nothing but the
-CPU. That is also what it looks like when the power fails without a schedule.
+CPU. That is also what it looks like when the power fails without a schedule. Both columns are from the computer on
+which 0.1.0 was built:
 
 | | With the pace | Everybody at once |
 |---|---|---|
@@ -55,24 +70,24 @@ been running for a while.
 
 | Requests a second | Half take less than | 95 of 100 | 99 of 100 | Refused |
 |---|---|---|---|---|
-| 300 | 2 ms | 3 ms | 5 ms | 0 |
-| 500 | 2 ms | 8 ms | 23 ms | 0 |
-| 700 | 2 ms | 13 ms | 28 ms | 0 |
-| 900 | 4 ms | 43 ms | 58 ms | 0 |
-| 1,100 | 18 ms | 67 ms | 90 ms | 0 |
-| 1,200 | 24 ms | 70 ms | 91 ms | 0 |
-| 1,300 | 50 ms | 326 ms | 522 ms | 1,535 of 10,400 |
+| 200 | 2 ms | 3 ms | 5 ms | 0 |
+| 300 | 2 ms | 9 ms | 28 ms | 0 |
+| 400 | 2 ms | 32 ms | 80 ms | 0 |
+| 500 | 3 ms | 52 ms | 76 ms | 0 |
+| 600 | 16 ms | 66 ms | 118 ms | 0 |
+| 700 | 28 ms | 72 ms | 84 ms | 0 |
+| 800 | 72 ms | 492 ms | 802 ms | 563 of 6,400 |
 
-Another run ended 100 earlier. During a campaign most of the instances have just started, and then 280 requests a second
-already take them 20 to 70 ms instead of 3. So the pace counts on 400 a second and uses 60 of 100 of that. The
-rest is for those who open the app by themselves.
+A quarter of a processor is not the same everywhere: the computer on which 0.1.0 was built came to 1,200. So the pace
+counts on 400 a second, and uses 60 of 100 of that. The rest is for those who open the app by themselves, and because
+during a campaign most of the instances have just started.
 
 ## The cluster itself
 
 | | |
 |---|---|
-| `make up` from nothing. Only the images of .NET were there already | 3 min 13 s |
-| `make up` after the computer went down without warning | 65 s |
-| `make deploy` with a change in the services | 60 s |
-| Memory at rest | 4.2 GB, of which Kubernetes, Argo CD and the operators take 2.5 |
+| `make up` from nothing, in the pipeline | 4 min 57 s |
+| `make up` after the computer went down without warning, on the computer on which 0.1.0 was built | 65 s |
+| `make deploy` with a change in the services, there | 60 s |
+| Memory at rest, there | 4.2 GB, of which Kubernetes, Argo CD and the operators take 2.5 |
 | Memory during the evening | 4.6 GB, 5.0 during the drill, and 5.4 when everybody is told at once |

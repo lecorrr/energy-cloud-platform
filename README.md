@@ -29,16 +29,19 @@ for the database.
 
 ## What it has been through
 
-Version 0.1.0 on 29 December 2026, on a machine with 4 processors and 16 GB of memory, which the cluster, the database
-and 60,000 simulated phones shared:
+Version 0.1.0 on 31 December 2026, in [the pipeline][run]. It ran on one of GitHub's computers with 4 processors and
+16 GB of memory, which the cluster, the database and 60,000 simulated phones shared. The second column comes from
+another computer of that size:
+
+[run]: https://github.com/lecorrr/energy-cloud-platform/actions/runs/52960948547
 
 | | With the pace | Everybody told at once |
 |---|---|---|
-| All 60,000 phones know | after 107 s | after 26 s |
-| People without an answer after 45 seconds | 0 of 72,000 | 27,167 of 64,000 |
-| Longest wait, from opening the app to seeing everything | 6.8 s | 47 s |
-| 95 of 100 requests took less than | 62 ms | 881 ms |
-| Requests that had to be sent again | 81 | 472,858 |
+| All 60,000 phones know | after 102 s | after 26 s |
+| People without an answer after 45 seconds | 0 of 71,500 | 27,167 of 64,000 |
+| Longest wait, from opening the app to seeing everything | 5.7 s | 47 s |
+| 95 of 100 requests took less than | 147 ms | 881 ms |
+| Requests that had to be sent again | 330 | 472,858 |
 
 And once more with the pace, while `make drill` broke one thing after the other:
 
@@ -46,12 +49,12 @@ And once more with the pace, while `make drill` broke one thing after the other:
 |---|---|
 | An instance of the API killed | no request had to be sent again |
 | The sender killed | the other one went on after 2 s |
-| The primary database killed | readings were confirmed again after 7 s, and none was lost. The outages stayed visible |
-| A whole machine unplugged, with the sender on it | 277 of 149,296 requests had to be sent again. The next phone was told after 20 s |
+| The primary database killed | readings were confirmed again after 10 s, and none was lost. The outages stayed visible |
+| A whole machine unplugged, with the sender on it | 179 of 152,832 requests had to be sent again. The next phone was told after 18 s |
 | A network policy deleted by hand | Argo CD put it back within a second |
 
-In the end all 60,000 phones knew after 125 seconds, and nobody of 73,500 people was left without an answer. That was
-the first of five drills, and the others ended in the same way.
+In the end all 60,000 phones knew after 136 seconds, and nobody of 75,000 people was left without an answer. The
+pipeline plays this drill for every change.
 
 [docs/measurements.md](docs/measurements.md) and [docs/drill.md](docs/drill.md) have the details, and
 [docs/postmortems](docs/postmortems/README.md) what went wrong before it held.
