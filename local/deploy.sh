@@ -8,11 +8,7 @@ registry=127.0.0.1:8621
 values="$(cat "${1:-/dev/null}")
 images:"
 for image in api notifier schema; do
-    docker build --quiet --target "$image" --tag "$registry/$image" . > /dev/null
-    docker push --quiet "$registry/$image" > /dev/null
-    digest=$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$registry/$image" |
-        sed -n "s#^$registry/$image@##p" | tail -n 1)
-    [ -n "$digest" ] || fail "The registry did not give a digest for $image"
+    digest=$(publish "$image" "$registry/$image:latest")
     values+=$'\n'"  $image: registry:5000/$image@$digest"
 done
 

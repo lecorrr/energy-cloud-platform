@@ -2,6 +2,7 @@
 
 import contextlib
 import json
+import os
 import re
 import subprocess
 import urllib.error
@@ -9,10 +10,13 @@ import urllib.request
 from collections import Counter
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
+CLUSTER = os.environ.get("CLUSTER", "local")
 OUTSIDE = "http://127.0.0.1:8623"
-SYSTEM_NODE = "energy-cloud-system-1"
+KUBECTL = f"{Path(__file__).with_name('kubectl')}"
+BUSYBOX = "busybox:1.37.0@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
 PSQL = (
     *("exec", "--stdin", "--namespace=energy", "service/energy-db-rw", "--container=postgres", "--"),
     *("psql", "--dbname=energy", "--quiet", "--no-align", "--tuples-only", "--set=ON_ERROR_STOP=1"),
@@ -41,25 +45,25 @@ def ask(method: str, path: str, body: object = None) -> Any:
     return json.loads(text) if text else None
 
 
-def run(*command: str, text: str | None = None) -> str:
+def run(*command: str, text: str = "") -> str:
     done = subprocess.run(command, input=text, capture_output=True, text=True, check=False)
     if done.returncode != 0:
         raise Problem(f"{' '.join(command)}\n{done.stderr.strip()}")
     return done.stdout
 
 
-def kube(*arguments: str) -> str:
-    return run("docker", "exec", SYSTEM_NODE, "kubectl", *arguments)
+def kube(*arguments: str, text: str = "") -> str:
+    return run(KUBECTL, *arguments, text=text)
 
 
 def apply(resource: object) -> None:
-    run("docker", "exec", "--interactive", SYSTEM_NODE, "kubectl", "apply", "--filename=-", text=json.dumps(resource))
+    kube("apply", "--filename=-", text=json.dumps(resource))
 
 
 def refusal(resource: object) -> str:
     """Why the cluster would not take it, or nothing if it would."""
     asked = subprocess.run(
-        ("docker", "exec", "--interactive", SYSTEM_NODE, "kubectl", "create", "--dry-run=server", "--filename=-"),
+        (KUBECTL, "create", "--dry-run=server", "--filename=-"),
         input=json.dumps(resource),
         capture_output=True,
         text=True,
@@ -76,8 +80,7 @@ def rows(sql: str) -> list[list[str]]:
 @contextlib.contextmanager
 def locked(table: str) -> Iterator[None]:
     """Whoever wants to use the table waits until this ends, or until this program does."""
-    command = ("docker", "exec", "--interactive", SYSTEM_NODE, "kubectl", *PSQL)
-    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True) as session:
+    with subprocess.Popen((KUBECTL, *PSQL), stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True) as session:
         print(f"begin; lock table {table};", file=session.stdin, flush=True)
         yield
 

@@ -8,8 +8,6 @@ from typing import Any
 
 import lab
 
-BUSYBOX = "busybox:1.37.0@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
-
 # Where to look from: a namespace and a label.
 SOURCES = {
     "api": ("energy", "app=api"),
@@ -95,7 +93,7 @@ def knocker(name: str, doors: dict[str, str]) -> object:
     knocks = " & ".join(f"(nc -z -w {SECONDS_TO_CONNECT} {door} && echo '{target}')" for target, door in doors.items())
     return {
         "name": name,
-        "image": BUSYBOX,
+        "image": lab.BUSYBOX,
         "command": ["sh", "-c", f"{knocks} & wait"],
         "securityContext": {
             "allowPrivilegeEscalation": False,
@@ -153,7 +151,7 @@ def intruders() -> bool:
         "metadata": {"name": "greedy", "namespace": "default"},
         "spec": {
             "nodeSelector": {"pool": "data"},
-            "containers": [{"name": "greedy", "image": BUSYBOX, "command": ["sleep", "60"]}],
+            "containers": [{"name": "greedy", "image": lab.BUSYBOX, "command": ["sleep", "60"]}],
         },
     }
     lab.apply(greedy)

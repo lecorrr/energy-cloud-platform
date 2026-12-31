@@ -113,8 +113,8 @@ services:
     networks: { default: { ipv4_address: 10.187.20.4 } }
 
 secrets:
-  Outside__TokenKey: { file: .local/token-key.pem }
-  Outside__OperatorSecret: { file: .local/operator-secret }
+  Outside__TokenKey: { file: .state/local/token-key.pem }
+  Outside__OperatorSecret: { file: .state/local/operator-secret }
 
 networks:
   default:

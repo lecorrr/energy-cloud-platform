@@ -9,7 +9,7 @@ __pycache__/
 .vscode/
 *.user
 
-# What this machine's cluster writes: passwords, keys, measurements
-.local/
+# What belongs to a cluster and not to the repository: passwords and keys
+.state/
 .env
 compose.override.yaml

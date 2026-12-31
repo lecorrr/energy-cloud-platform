@@ -1,4 +1,4 @@
-# The scripts in local/ need nothing but Python itself, so this is only for the tools that check them.
+# The scripts need nothing but Python itself, so this is only for the tools that check them.
 [tool.ruff]
 line-length = 120
 target-version = "py312"
@@ -15,4 +15,5 @@ max-complexity = 10
 [tool.mypy]
 strict = true
 python_version = "3.12"
-files = ["local"]
+files = ["scripts", "local"]
+mypy_path = ["scripts"]

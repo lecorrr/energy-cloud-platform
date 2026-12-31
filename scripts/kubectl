@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# kubectl for the cluster that CLUSTER names.
+case ${CLUSTER:=local} in
+    local) exec docker exec --interactive energy-cloud-system-1 kubectl "$@" ;;
+    aws | azure) exec kubectl --kubeconfig "$(dirname "$0")/../.state/$CLUSTER/kubeconfig" "$@" ;;
+    *)
+        echo "CLUSTER is $CLUSTER. There are local, aws and azure" >&2
+        exit 2
+        ;;
+esac

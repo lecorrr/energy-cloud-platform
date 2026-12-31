@@ -2,7 +2,7 @@
 # Part of ci/check.sh, in the container with the tools.
 set -euo pipefail
 
-scripts=(ci/*.sh local/*.sh local/git/*.sh)
+scripts=(ci/*.sh scripts/*.sh scripts/kubectl local/*.sh local/git/*.sh)
 shellcheck "${scripts[@]}"
 hadolint Dockerfile ci/tools/Dockerfile local/git/Dockerfile
 actionlint
