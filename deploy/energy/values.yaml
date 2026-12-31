@@ -39,6 +39,8 @@ database:
   size: ""
   cpu: 500m
   memory: 512Mi
+  # What no two of them share. With "preferred" they do if there is no other way.
+  apart: { by: topology.kubernetes.io/zone, how: required }
 
 # The Kubernetes API, which the database instances ask who of them is the primary.
 kubernetesApi: { cidr: "", port: 443 }

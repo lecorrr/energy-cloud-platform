@@ -79,7 +79,10 @@ A cluster has three kinds of machines, and everything in it says on which kind i
 | `apps` | The gateway and our services | They come and go with the load, and so do the machines in a cloud |
 | `data` | PostgreSQL | It has the disks, and nobody next to it takes its memory |
 
-`system` and `data` have a taint, so whatever does not say that it belongs there goes to `apps`.
+`system` and `data` have a taint, so whatever does not say that it belongs there goes to `apps`. If both instances of
+the gateway ran on one machine, they would be lost together. So they refuse to share one, and so do the notifiers. The
+instances of the database do not even share a zone, where there are any.
+
 
 `make fences` tries out from inside the pods who can reach whom:
 
@@ -128,7 +131,7 @@ its own repair out, so `scripts/wait.sh` stops whatever has been overtaken.
 | **An instance of the API** dies | The gateway sends its requests to another one |
 | … is slow | It gets fewer requests than the others, and no more than 100 at once |
 | **The notifier** dies while it sends | The other one takes the turn and goes on after the last batch that was written down. Up to 500 phones get the message again, and show it in place of the first |
-| **A machine** disappears | The gateway notices after 4 to 8 seconds, the notifier with its next batch, the database after 15 seconds. Kubernetes needs 80 until it starts new pods elsewhere. The API is then on one machine, until the autoscaler spreads it over both again in the next evening. The second notifier waits for another machine, because beside the first it would be lost with it |
+| **A machine** disappears | The gateway notices after 4 to 8 seconds, the notifier with its next batch, the database after 15 seconds. Kubernetes needs 50 until it calls the machine lost, and 30 more until it starts new pods elsewhere. The API is then on one machine, until the autoscaler spreads it over both again in the next evening. The second gateway and the second notifier wait for another machine |
 | **Everybody comes at once**, because the power went out without a schedule | The instances that are there go on answering as fast as they can. The gateway refuses the rest, and the app tries again, later each time. The autoscaler sees only the CPU and adds one or two instances every half a minute. This is where the version is weakest, see [the measurements](docs/measurements.md#everybody-at-once) |
 | **KEDA** or the metrics are away | The number of instances stays. The notifier sends as fast as these can take it |
 | **Argo CD**, Git or the registry are away | Nothing changes, and nothing can be changed |

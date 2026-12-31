@@ -16,11 +16,18 @@ spec:
         pod:
           nodeSelector: { pool: apps }
           topologySpreadConstraints:
+            # Two of them on one machine would die together. Where machines come on demand, this is why there are two.
             - maxSkew: 1
+              minDomains: 2
               topologyKey: kubernetes.io/hostname
+              whenUnsatisfiable: DoNotSchedule
+              labelSelector: &public { matchLabels: { gateway.envoyproxy.io/owning-gateway-name: public } }
+              matchLabelKeys: &update [pod-template-hash]
+            - maxSkew: 1
+              topologyKey: topology.kubernetes.io/zone
               whenUnsatisfiable: ScheduleAnyway
-              labelSelector:
-                matchLabels: { gateway.envoyproxy.io/owning-gateway-name: public }
+              labelSelector: *public
+              matchLabelKeys: *update
         container:
           resources: {{ toYaml .Values.envoy.resources | nindent 12 }}
       envoyPDB:

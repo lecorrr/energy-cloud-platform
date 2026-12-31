@@ -36,4 +36,5 @@ spec:
   affinity:
     nodeSelector: { pool: data }
     tolerations: [{ key: pool, value: data, effect: NoSchedule }]
-    topologyKey: kubernetes.io/hostname
+    topologyKey: {{ .Values.database.apart.by }}
+    podAntiAffinityType: {{ .Values.database.apart.how }}

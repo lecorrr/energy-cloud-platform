@@ -18,5 +18,7 @@ database:
   storageClass: local-path
   size: 2Gi
   memory: 384Mi
+  # There is only one machine for them.
+  apart: { by: kubernetes.io/hostname, how: preferred }
 
 kubernetesApi: { cidr: 10.187.20.10/32, port: 6443 }

@@ -35,6 +35,7 @@ services:
       - server
       - --disable=traefik,gateway-api-crd
       - --node-label=pool=system
+      - --node-label=topology.kubernetes.io/zone=one
       - --node-taint=CriticalAddonsOnly=true:NoSchedule
       - --kubelet-arg=system-reserved=${SYSTEM_RESERVED:?run make up}
       - --kubelet-arg=fail-cgroupv1=false
@@ -52,9 +53,10 @@ services:
   apps-1:
     <<: *agent
     hostname: apps-1
-    command: &apps
+    command:
       - agent
       - --node-label=pool=apps
+      - --node-label=topology.kubernetes.io/zone=one
       - --node-label=svccontroller.k3s.cattle.io/enablelb=true
       - --kubelet-arg=system-reserved=${APPS_RESERVED:?run make up}
       - --kubelet-arg=fail-cgroupv1=false
@@ -67,7 +69,13 @@ services:
   apps-2:
     <<: *agent
     hostname: apps-2
-    command: *apps
+    command:
+      - agent
+      - --node-label=pool=apps
+      - --node-label=topology.kubernetes.io/zone=two
+      - --node-label=svccontroller.k3s.cattle.io/enablelb=true
+      - --kubelet-arg=system-reserved=${APPS_RESERVED:?run make up}
+      - --kubelet-arg=fail-cgroupv1=false
     cpus: 2
     mem_limit: 2g
     networks: { default: { ipv4_address: 10.187.20.12, aliases: [platform] } }
@@ -79,6 +87,7 @@ services:
     command:
       - agent
       - --node-label=pool=data
+      - --node-label=topology.kubernetes.io/zone=one
       - --node-taint=pool=data:NoSchedule
       - --kubelet-arg=system-reserved=${DATA_RESERVED:?run make up}
       - --kubelet-arg=fail-cgroupv1=false
