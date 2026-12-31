@@ -20,4 +20,5 @@ local/deploy.sh
 
 scripts/install.sh 60000
 
-say "Everything runs. The platform: http://127.0.0.1:8620  Argo CD: http://argocd.localhost:8620"
+say "Everything runs, and http://argocd.localhost:8624 shows it. The platform itself speaks to apps:"
+echo "curl --cacert $state/authority.crt --connect-to ::127.0.0.1:8620 https://api.vohnyk.example/v1/outages/3.1"

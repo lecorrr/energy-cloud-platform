@@ -53,8 +53,19 @@ metadata:
 spec:
   gatewayClassName: envoy
   listeners:
-    - name: http
+    # Whoever does not ask for this name gets no answer, not even a refusal.
+    - name: public
+      protocol: HTTPS
+      port: 443
+      hostname: {{ .Values.hostname }}
+      tls: { certificateRefs: [{ name: public }] }
+      allowedRoutes:
+        namespaces: { from: Selector, selector: { matchLabels: { kubernetes.io/metadata.name: energy } } }
+    {{- with .Values.argocdHostname }}
+    - name: argocd
       protocol: HTTP
       port: 80
+      hostname: {{ . }}
       allowedRoutes:
-        namespaces: { from: All }
+        namespaces: { from: Selector, selector: { matchLabels: { kubernetes.io/metadata.name: argocd } } }
+    {{- end }}

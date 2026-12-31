@@ -5,7 +5,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "3"
 spec:
-  parentRefs: [{ name: public, namespace: envoy-gateway-system }]
+  parentRefs: [{ name: public, namespace: envoy-gateway-system, sectionName: public }]
   rules:
     # Nothing but the interface. The health of an instance is nobody's business outside.
     - matches: [{ path: { type: PathPrefix, value: /v1/ } }]

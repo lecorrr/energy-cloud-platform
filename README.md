@@ -62,7 +62,7 @@ pipeline plays this drill for every change.
 ## Run it
 
 Needs Linux, Docker with Compose 2.24 or newer, Python 3.12 or newer, 6 GB of free memory, 4 processors and 15 GB of
-disk. The ports 6552 and 8620 to 8623 have to be free. All of them listen on this computer only. `make up` looks at all
+disk. The ports 6552 and 8620 to 8624 have to be free. All of them listen on this computer only. `make up` looks at all
 of that first. It also needs two settings of the kernel, and says which commands change them if they are missing.
 
 ```bash
@@ -75,7 +75,7 @@ make compare    # the evening without the pace: three to six minutes
 
 `make demo` ends with a list of what was promised, and says "ok" or "BAD" for each. `make` lists the other commands.
 
-While it runs, http://argocd.localhost:8620 shows what is installed and whether it is well. Two commands give your
+While it runs, http://argocd.localhost:8624 shows what is installed and whether it is well. Two commands give your
 computer back:
 
 ```bash

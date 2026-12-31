@@ -182,6 +182,6 @@ that can be pulled. The price is a Compose file of 120 lines, and that Kubernete
 | Whoever breaks into a service | No shell, no root, no Kubernetes token, no way to the internet, and a database role that can do little |
 | Whoever can write to Git | Can deploy. So the main branch is where the review has to be |
 
-What is missing here, and comes with a later version: the keys are in Kubernetes secrets that a script makes (0.4),
-tokens are signed by the simulator (0.4), images are not signed (0.3), and the local gateway has no TLS because it can
-only be reached from this computer.
+What is missing here, and comes with a later version: the keys are in Kubernetes secrets that a script makes (0.4), and
+so is the authority behind the certificate, which no real phone would trust; tokens are signed by the simulator (0.4);
+images are not signed (0.3).

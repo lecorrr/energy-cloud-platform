@@ -1,5 +1,7 @@
 using System.Net.Http.Headers;
+using System.Net.Sockets;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using EnergyCloud.Common;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -18,6 +20,10 @@ internal sealed class Platform(IOptions<OutsideOptions> options, Report report) 
     private readonly SigningCredentials _key = new(new ECDsaSecurityKey(ReadKey(options.Value.TokenKey)), SecurityAlgorithms.EcdsaSha256);
     private readonly HttpClient _http = new(new SocketsHttpHandler
     {
+        ConnectCallback = (context, cancel) => Connect(options.Value.PlatformAddress, context.DnsEndPoint.Port, cancel),
+        SslOptions = new() { CertificateChainPolicy = Trust(options.Value.PlatformAuthority) },
+        // It would look for a name that only the two lines above know.
+        UseProxy = false,
         // A load balancer in front of the nodes would spread the connections. Here the client looks up both nodes again.
         PooledConnectionLifetime = TimeSpan.FromSeconds(15),
         ConnectTimeout = TimeSpan.FromSeconds(2),
@@ -33,7 +39,7 @@ internal sealed class Platform(IOptions<OutsideOptions> options, Report report) 
 
     public void Dispose() => _http.Dispose();
 
-    /// <summary>Customer number n of local/customers.sql.</summary>
+    /// <summary>Customer number n of scripts/customers.sql.</summary>
     public static Guid CustomerId(int number) => Guid.Parse($"00000000-0000-4000-8000-{number:x12}");
 
     public AuthenticationHeaderValue LogIn(Guid customer) => new("Bearer", _tokens.CreateToken(new SecurityTokenDescriptor
@@ -93,6 +99,29 @@ internal sealed class Platform(IOptions<OutsideOptions> options, Report report) 
 
     public static HttpRequestMessage Get(string path, AuthenticationHeaderValue login) =>
         new(HttpMethod.Get, path) { Headers = { Authorization = login } };
+
+    private static async ValueTask<Stream> Connect(string address, int port, CancellationToken cancel)
+    {
+        var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+        try
+        {
+            await socket.ConnectAsync(address, port, cancel);
+            return new NetworkStream(socket, ownsSocket: true);
+        }
+        catch
+        {
+            socket.Dispose();
+            throw;
+        }
+    }
+
+    private static X509ChainPolicy Trust(string authority) => new()
+    {
+        TrustMode = X509ChainTrustMode.CustomRootTrust,
+        CustomTrustStore = { X509Certificate2.CreateFromPem(authority) },
+        // An authority that has lost its key cannot take anything back.
+        RevocationMode = X509RevocationMode.NoCheck,
+    };
 
     private static ECDsa ReadKey(string pem)
     {

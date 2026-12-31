@@ -60,7 +60,8 @@ services:
       - --kubelet-arg=fail-cgroupv1=false
     cpus: 2
     mem_limit: 2g
-    ports: ["127.0.0.1:8620:80"]
+    # The platform, and the page of Argo CD.
+    ports: ["127.0.0.1:8620:443", "127.0.0.1:8624:80"]
     networks: { default: { ipv4_address: 10.187.20.11, aliases: [platform] } }
 
   apps-2:
@@ -103,16 +104,18 @@ services:
   outside:
     build: { context: ., target: outside }
     environment:
-      Outside__Platform: http://platform
+      Outside__Platform: https://api.vohnyk.example
+      Outside__PlatformAddress: platform
       Outside__TokenIssuer: https://login.vohnyk.example
       Outside__TokenAudience: app
-    secrets: [Outside__TokenKey, Outside__OperatorSecret]
+    secrets: [Outside__PlatformAuthority, Outside__TokenKey, Outside__OperatorSecret]
     # Little of it is used, except when everybody is told at once and tens of thousands of phones wait for an answer.
     mem_limit: 1536m
     ports: ["127.0.0.1:8623:8080"]
     networks: { default: { ipv4_address: 10.187.20.4 } }
 
 secrets:
+  Outside__PlatformAuthority: { file: .state/local/authority.crt }
   Outside__TokenKey: { file: .state/local/token-key.pem }
   Outside__OperatorSecret: { file: .state/local/operator-secret }
 

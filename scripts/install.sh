@@ -28,6 +28,7 @@ END
 say "Passwords and keys"
 {
     namespace argocd baseline
+    namespace envoy-gateway-system baseline
     namespace energy restricted
     role_secret owner energy
     role_secret api api
@@ -45,6 +46,16 @@ metadata: { name: customer-tokens, namespace: energy }
 data:
   public.pem: |
 $(sed 's/^/    /' "$state/token-public.pem")
+---
+apiVersion: v1
+kind: Secret
+metadata: { name: public, namespace: envoy-gateway-system }
+type: kubernetes.io/tls
+stringData:
+  tls.crt: |
+$(sed 's/^/    /' "$state/public.crt")
+  tls.key: |
+$(sed 's/^/    /' "$state/public.key")
 END
 } | kube_apply
 
