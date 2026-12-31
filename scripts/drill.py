@@ -148,15 +148,20 @@ def told() -> int:
 
 
 def sender() -> lab.Pod:
-    """The notifier whose turn it is."""
-    address = lab.rows(
+    """The notifier whose turn it is. When something was lost just before, it takes a moment until one has it again."""
+    turn = (
         "select client_addr from pg_locks join pg_stat_activity using (pid)"
         " where locktype = 'advisory' and granted and usename = 'notifier'"
-    )[0][0]
-    for pod in lab.serving("energy", "app=notifier"):
-        if pod.address == address:
-            return pod
-    raise lab.Problem(f"No instance has the address {address}, but the turn to send")
+    )
+    found: list[lab.Pod] = []
+
+    def one_has_it() -> bool:
+        addresses = [address for (address,) in lab.rows(turn)]
+        found.extend(pod for pod in lab.serving("energy", "app=notifier") if pod.address in addresses)
+        return bool(found)
+
+    wait("a notifier has the turn to send", one_has_it)
+    return found[0]
 
 
 def machines(app: str) -> set[str]:

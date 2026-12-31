@@ -18,7 +18,8 @@ OUTSIDE = "http://127.0.0.1:8623"
 KUBECTL = f"{Path(__file__).with_name('kubectl')}"
 BUSYBOX = "busybox:1.37.0@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
 PSQL = (
-    *("exec", "--stdin", "--namespace=energy", "service/energy-db-rw", "--container=postgres", "--"),
+    *("exec", "--stdin", "--pod-running-timeout=2s", "--namespace=energy", "service/energy-db-rw"),
+    *("--container=postgres", "--"),
     *("psql", "--dbname=energy", "--quiet", "--no-align", "--tuples-only", "--set=ON_ERROR_STOP=1"),
 )
 
@@ -73,7 +74,7 @@ def refusal(resource: object) -> str:
 
 
 def rows(sql: str) -> list[list[str]]:
-    """What the primary database answers."""
+    """What the primary database answers. If there is none at the moment, that is a problem and not a reason to wait."""
     return [line.split("|") for line in kube(*PSQL, f"--command={sql}").splitlines()]
 
 

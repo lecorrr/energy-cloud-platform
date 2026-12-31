@@ -99,7 +99,11 @@ def wait_for_rest() -> None:
 
 
 def finished(version: int) -> bool:
-    return bool(lab.rows(f"select 1 from campaigns where version = {version} and finished_at is not null"))
+    try:
+        return bool(lab.rows(f"select 1 from campaigns where version = {version} and finished_at is not null"))
+    except lab.Problem:
+        # A drill has just killed the database. The people in this evening go on, and the next look comes soon.
+        return False
 
 
 def everybody_has_an_answer(noticed: lab.Report, visits: int) -> bool:
