@@ -1,0 +1,43 @@
+# Is anything still there that costs money, because an evening was started at a desk and forgotten, or because it could not
+# clean up? Then this takes it away, and fails, so that GitHub writes an email about it.
+name: night
+
+on:
+  schedule:
+    - cron: "23 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  leftovers:
+    name: anything left over in ${{ matrix.cloud }}?
+    # The clouds that cloud/account.sh has prepared, as a list in JSON. Without any there is nothing to look at.
+    if: vars.CLOUDS
+    strategy:
+      fail-fast: false
+      matrix:
+        cloud: ${{ fromJSON(vars.CLOUDS) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    # Not in the middle of an evening of evening.yml.
+    concurrency: evening-${{ matrix.cloud }}
+    # It looks and is not a deployment, so the page of the repository does not have to show it every day.
+    environment: { name: "${{ matrix.cloud }}", deployment: false }
+    env:
+      CLUSTER: ${{ matrix.cloud }}
+      AWS_ROLE: ${{ secrets.AWS_ROLE }}
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/sign-in
+      - run: make leftovers
+      - run: make down
+        if: failure()
