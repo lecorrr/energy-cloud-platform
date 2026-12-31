@@ -5,6 +5,6 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
-    <ProjectReference Include="../../src/Common/Common.csproj" />
+    <ProjectReference Include="../src/Common/Common.csproj" />
   </ItemGroup>
 </Project>

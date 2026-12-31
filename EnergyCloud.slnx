@@ -5,8 +5,8 @@
     <Project Path="src/Common/Common.csproj" />
     <Project Path="src/Schema/Schema.csproj" />
   </Folder>
-  <Folder Name="/local/">
-    <Project Path="local/Outside/Outside.csproj" />
+  <Folder Name="/outside/">
+    <Project Path="outside/Outside.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Integration/Integration.csproj" />

@@ -44,7 +44,7 @@ flowchart LR
 | `src/Api` | Takes schedules from the grid operator and readings from customers. Answers when there is no power, and what somebody owes | `Common`, its own rights in the database |
 | `src/Notifier` | Tells the phones about a new schedule, and the autoscaler how many instances of the API that takes | `Common`, its own rights in the database |
 | `src/Schema` | The tables, as SQL migrations. Runs before every deployment, as the owner of the database | `Common` |
-| `local/Outside` | Everything that is not ours: the grid operator, the push service, 60,000 phones and their owners | `Common`, for the days and the queues |
+| `outside` | Everything that is not ours: the grid operator, the push service, 60,000 phones and their owners | `Common`, for the days and the queues |
 
 The services know each other only through the tables. Each has a database role that can do what its work needs and
 nothing else: the notifier cannot read a balance, and the API cannot see the address of a phone.
