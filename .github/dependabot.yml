@@ -11,7 +11,7 @@ updates:
       packages: { update-types: [minor, patch] }
 
   - package-ecosystem: docker
-    directories: [/, /ci/tools, /local/git]
+    directories: [/, /ci/tools, /ci/terraform, /local/git]
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }
     groups:
@@ -29,13 +29,18 @@ updates:
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }
 
+  - package-ecosystem: terraform
+    directories: [/cloud/aws/*, /cloud/azure/*]
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+
   - package-ecosystem: pip
     directory: /ci/tools
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }
 
   - package-ecosystem: github-actions
-    directory: /
+    directories: [/, /.github/actions/*]
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }
     groups:
