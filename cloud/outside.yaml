@@ -1,0 +1,4 @@
+#cloud-config
+# The machine of the outside world, in both clouds. cloud/outside.sh brings the image and the keys.
+package_update: true
+packages: [docker.io]

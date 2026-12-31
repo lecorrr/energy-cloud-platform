@@ -1,0 +1,5 @@
+{
+  "region": "eu-central-1",
+  "kubernetes": "1.37",
+  "machine_types": ["c7i-flex.large", "m7i-flex.large"]
+}

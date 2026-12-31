@@ -13,3 +13,7 @@ __pycache__/
 .state/
 .env
 compose.override.yaml
+
+# Terraform: what it downloads, and a state that it could not bring to the cloud
+.terraform/
+*.tfstate*
