@@ -5,8 +5,9 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "C90", "PL", "RET", "BLE", "S", "DTZ", "PTH", "PERF"]
-# Magic numbers are judged case by case. The rest is about input from others, and there is none: the programs are docker
-# and kubectl, the only address is the simulator's, and what is put into a statement is a number of our own.
+# Magic numbers are judged case by case. The rest is about input from others, and there is none: the programs are docker,
+# kubectl and those of the clouds, the only addresses are the simulator's and Microsoft's price list, and what is put into
+# a statement is a number of our own.
 ignore = ["PLR2004", "S310", "S603", "S607", "S608"]
 
 [tool.ruff.lint.mccabe]
@@ -15,5 +16,7 @@ max-complexity = 10
 [tool.mypy]
 strict = true
 python_version = "3.12"
-files = ["scripts", "local"]
-mypy_path = ["scripts"]
+files = ["scripts", "local", "cloud"]
+mypy_path = ["scripts", "cloud"]
+# Both local and cloud have a preflight.py.
+explicit_package_bases = true

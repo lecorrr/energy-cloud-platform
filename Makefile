@@ -1,21 +1,26 @@
-# What can be done with this repository. Everything runs on your own computer and needs Docker with Compose, Bash and
-# Python 3. Nothing in here talks to a real cloud.
+# What can be done with this repository. The lab needs Docker with Compose, Bash and Python 3, and an evening in a cloud
+# also Terraform and the cloud's own tool.
+
+# local, aws or azure
+CLUSTER ?= local
+export CLUSTER
+export PYTHONPATH := scripts
 
 .DEFAULT_GOAL := help
-.PHONY: help up demo compare drill fences capacity deploy stop down purge \
+.PHONY: help up demo compare drill fences capacity deploy stop down purge preflight \
 	check check-code check-configuration check-infrastructure
 
 help: ## Show this
-	@awk 'BEGIN { FS = ":.*## " } /^[a-z-]+:.*## / { printf "%-20s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
+	@awk 'BEGIN { FS = ":.*## " } /^## / { print "\n" substr($$0, 4) } \
+		/^[a-z-]+:.*## / { printf "  %-22s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
+
+## The lab, which is on this computer
 
 up: ## Start the whole platform here: four machines, Argo CD, the services, the grid operator and 60,000 phones
 	local/up.sh
 
 demo: ## One evening: the grid operator announces tomorrow's outages and everybody hears about it
 	python3 scripts/evening.py
-
-compare: ## The same evening without the idea of this project: everybody is told at once
-	local/compare.sh
 
 drill: ## The evening again, while an instance, the sender, the database and a whole machine die
 	python3 scripts/drill.py
@@ -26,9 +31,28 @@ fences: ## Try from inside who can reach whom, and who runs where
 capacity: ## Measure how many requests one instance of the API answers in a second
 	python3 scripts/capacity.py
 
+down: ## Stop everything and forget its data
+	local/down.sh
+
 deploy: ## Build what is here now, committed or not, and roll it out through Git and Argo CD
 	local/deploy.sh
 	scripts/wait.sh
+
+compare: ## The same evening without the idea of this project: everybody is told at once
+	local/compare.sh
+
+stop: ## Stop everything and keep it. "make up" goes on where it was
+	docker compose stop
+
+purge: ## Like "down", and delete the images that were built or downloaded for this. The disk is free again
+	local/purge.sh
+
+## Only in a cloud, with CLUSTER=aws or CLUSTER=azure after it
+
+preflight: ## Ask the cloud, for free, whether an evening would work there
+	python3 cloud/preflight.py
+
+## Without any cluster
 
 check: check-code check-configuration check-infrastructure ## Everything that the pipeline checks before it starts a cluster
 	@echo "Everything is in order"
@@ -41,12 +65,3 @@ check-configuration: ## Charts, scripts, Dockerfiles, the pipeline itself, and a
 
 check-infrastructure: ## Terraform: format, validity, tests without an account, known weaknesses
 	ci/check.sh infrastructure
-
-stop: ## Stop everything and keep it. "make up" goes on where it was
-	docker compose stop
-
-down: ## Stop everything and forget its data. The memory is free again
-	local/down.sh
-
-purge: ## The same, and delete the images that were built or downloaded for this. The disk is free again
-	local/purge.sh
