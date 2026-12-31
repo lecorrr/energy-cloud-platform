@@ -8,7 +8,7 @@ export PYTHONPATH := scripts
 place := $(if $(filter local,$(CLUSTER)),local,cloud)
 
 .DEFAULT_GOAL := help
-.PHONY: help up demo compare drill fences capacity deploy stop down purge preflight leftovers \
+.PHONY: help up demo compare drill fences capacity deploy stop down purge preflight cost leftovers \
 	check check-code check-configuration check-infrastructure
 
 help: ## Show this
@@ -54,6 +54,9 @@ purge: ## Like "down", and delete the images that were built or downloaded for t
 
 preflight: ## Ask the cloud, for free, whether an evening would work there
 	python3 cloud/preflight.py
+
+cost: ## What the evening that is running has cost until now
+	python3 cloud/cost.py
 
 leftovers: ## Look for anything that an evening has left over and that costs money
 	python3 cloud/leftovers.py
