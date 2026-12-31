@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
-      # Both to the end, even if one fails: who mends something wants to know everything at once.
+      # All to the end, even if one fails: who mends something wants to know everything at once.
       fail-fast: false
       matrix:
         part: [code, configuration, infrastructure]
@@ -45,6 +45,7 @@ jobs:
       - run: make capacity
       - run: make demo
       - run: make drill
+      - run: make compare
       - run: make deploy
       - name: What the cluster looks like now
         if: failure()
