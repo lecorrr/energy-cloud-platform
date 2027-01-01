@@ -4,5 +4,5 @@ description: Envoy Gateway, and the one gateway through which everybody comes in
 version: 0.1.0
 dependencies:
   - name: gateway-helm
-    version: v1.10.1
+    version: v1.11.0-rc.0
     repository: oci://docker.io/envoyproxy
