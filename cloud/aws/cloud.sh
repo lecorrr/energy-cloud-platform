@@ -4,7 +4,7 @@
 export AWS_REGION=$region
 
 account=$(aws sts get-caller-identity --query Account --output text) ||
-    fail "AWS does not know who you are. Sign in: aws login"
+    fail "AWS does not know who you are. Sign in: aws login --region $region"
 bucket=$name-$account
 # shellcheck disable=SC2034 # cloud/common.sh uses it.
 state_is_in=("-backend-config=bucket=$bucket" "-backend-config=region=$region")

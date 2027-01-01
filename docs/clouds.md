@@ -29,10 +29,13 @@ You need Terraform, the [GitHub CLI](https://cli.github.com) and the cloud's own
 is missing or too old, and asks the cloud only things that are free.
 
 ```bash
-aws login                                               # or: az login
+aws login --region eu-central-1                         # or: az login
 make preflight CLUSTER=aws                              # would an evening work in this account?
 make account CLUSTER=aws ALARM_EMAIL=you@example.com    # Terraform shows a list and asks
 ```
+
+Sign in to AWS through the region of the evening, wherever your other projects are. The sign-in is renewed every quarter
+of an hour, and Terraform asks for that in the region in which it works.
 
 `make account` makes what stays between two evenings, and costs less than a cent a month: a place for the state of
 Terraform, an alarm when a month costs more than 3, 6 or 10 dollars, and the role with which the pipeline of this
