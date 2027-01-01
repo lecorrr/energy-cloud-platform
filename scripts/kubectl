@@ -10,8 +10,8 @@ case ${CLUSTER:=local} in
 esac
 
 # The API of such a cluster is far away and moves to larger machines while it grows, so a connection can fail without
-# anything being wrong. A question can be asked again, and an evening costs too much to end because of one.
-if [ "$1" = get ]; then
+# anything being wrong. What does no harm twice is tried again, because an evening costs too much to end for that.
+if [[ $1 =~ ^(get|annotate|patch)$ ]]; then
     for pause in 1 2 4 8; do
         { problem=$("${kubectl[@]}" "$@" 2>&1 >&3); } 3>&1
         result=$?
