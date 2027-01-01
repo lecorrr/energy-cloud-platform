@@ -27,13 +27,3 @@ ssh_key() {
     [ -s "$state/ssh" ] || { mkdir -p "$state" && ssh-keygen -q -t ed25519 -N "" -C "$name" -f "$state/ssh"; }
     cat "$state/ssh.pub"
 }
-
-# Tries a command for ten minutes. After that one can see why it does not work.
-eventually() {
-    local left
-    for ((left = 120; left > 0; left--)); do
-        if "$@" < /dev/null > /dev/null 2>&1; then return; fi
-        sleep 5
-    done
-    "$@" < /dev/null > /dev/null
-}

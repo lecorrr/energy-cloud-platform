@@ -18,6 +18,16 @@ fail() {
     exit 1
 }
 
+# Tries a command for ten minutes. After that one can see why it does not work.
+eventually() {
+    local left
+    for ((left = 120; left > 0; left--)); do
+        if "$@" < /dev/null > /dev/null 2>&1; then return; fi
+        sleep 5
+    done
+    "$@" < /dev/null > /dev/null
+}
+
 # It gets no input, because it would swallow what the loop or the terminal around it still has to say.
 kube() { scripts/kubectl "$@" < /dev/null; }
 

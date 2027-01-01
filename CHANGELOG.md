@@ -14,6 +14,8 @@ The same platform in two clouds, for an evening at a time.
 - HTTPS between the phones and the gateway. The simulated phones hang up one by one now. Before that, thousands of them
   did it at the same moment every 15 seconds, which no crowd does, and came back together.
 - A deployment that never becomes healthy no longer keeps its own repair out.
+- `make up` no longer fails on a busy computer. It used Argo CD's own kinds before the cluster offered them, see
+  [the postmortem](docs/postmortems/09-the-kind-that-came-too-late.md).
 - The drill no longer ends with an error when it asks the database a question in the moment in which it has just killed
   it.
 - `local` is only the lab now. `scripts` works with every cluster, and `outside` is the world around it. Passwords and

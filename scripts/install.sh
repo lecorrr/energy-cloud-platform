@@ -63,8 +63,12 @@ END
 say "Argo CD, which installs everything else from Git"
 # Also when it is there already: an Argo CD that does not start cannot repair itself.
 render argocd platform/argocd --namespace argocd --include-crds --values "clusters/$CLUSTER/argocd.yaml" | kube_apply
-render root root --values "clusters/$CLUSTER/root.yaml" "$@" \
-    --show-only templates/projects.yaml --show-only templates/root.yaml | kube_apply
+# It brings kinds of its own. The cluster takes them at once, and needs a few seconds until it offers them.
+projects() {
+    render root root --values "clusters/$CLUSTER/root.yaml" "$@" \
+        --show-only templates/projects.yaml --show-only templates/root.yaml | kube_apply
+}
+eventually projects "$@"
 scripts/wait.sh
 
 say "$customers invented customers"
